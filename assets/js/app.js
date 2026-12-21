@@ -924,6 +924,12 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
   window.addEventListener("hashchange", () => render(true));
 
+  // Lo usa la animación de bienvenida al elegir idioma
+  window.WE_APP = {
+    lang: () => S.lang,
+    setLang: l => setLang(l, !!S.d)
+  };
+
   setLang(initialLang(), false);
   window.WE_DATA.load().then(d => {
     S.d = d;

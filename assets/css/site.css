@@ -761,3 +761,119 @@ em { font-style: italic; }
   .guide__inset, .wa-fab::before, .btn--sun::after, .hero__scroll i::after, #main.enter { animation: none; }
   .hero__dots button[aria-current]::after { animation: none; transform: none; }
 }
+
+/* =====================================================================
+   BIENVENIDA · animación del logotipo + elección de idioma
+   ===================================================================== */
+.intro { display: none; }
+.intro-on .intro {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; color: var(--navy); font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  background: radial-gradient(120% 90% at 50% 42%, #7fdcfd 0%, #3bcbfc 48%, #20b4ec 100%);
+  clip-path: inset(0 0 0 0); transition: clip-path 1s cubic-bezier(.7, 0, .2, 1);
+}
+.intro-on body { overflow: hidden; }
+.intro-on .wa-fab { visibility: hidden; }
+/* la página espera detrás: sus animaciones arrancan al cerrar la bienvenida */
+.intro-on .w > span, .intro-on .hero__kick, .intro-on .hero__kick::before, .intro-on .hero__text,
+.intro-on .hero__btns, .intro-on .hero__stats, .intro-on .hero__slide.is-on img, .intro-on #main.enter { animation-play-state: paused; }
+
+.intro__glow { position: absolute; left: 50%; top: 42%; width: 120vmax; height: 120vmax; transform: translate(-50%, -50%) scale(.6); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 45%); opacity: 0; transition: opacity 1.6s ease .9s, transform 2.4s var(--ease) .9s; }
+.intro.is-go .intro__glow { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.intro__rings { position: absolute; left: 50%; top: 42%; width: min(150vmin, 1100px); transform: translate(-50%, -50%) rotate(0); opacity: 0; transition: opacity 1.2s ease .2s; animation: introSpin 60s linear infinite; }
+.intro__rings circle { fill: none; stroke: #fff; stroke-opacity: .35; stroke-width: .35; stroke-dasharray: 1.2 2.4; }
+.intro__rings circle:nth-child(2) { stroke-dasharray: .4 3; stroke-opacity: .5; }
+.intro__rings circle:nth-child(3) { stroke-dasharray: none; stroke-opacity: .18; }
+.intro.is-go .intro__rings { opacity: 1; }
+@keyframes introSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+.intro__center { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 24px; }
+.intro__stage { position: relative; width: min(600px, 86vw, 92vh); aspect-ratio: 768 / 512; transform-origin: 50% 0; transition: transform 1s var(--ease), margin 1s var(--ease); }
+.intro__logo { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: circle(0% at 46.68% 26.8%); }
+.intro.is-go .intro__logo { animation: introReveal 1.25s cubic-bezier(.65, 0, .25, 1) 1.35s forwards; }
+@keyframes introReveal { to { clip-path: circle(150% at 46.68% 26.8%); } }
+
+/* pin que cae y aterriza exactamente sobre el pin del logotipo */
+.intro__pin { position: absolute; left: 32.64%; top: 6.19%; width: 28.07%; height: 58.95%; overflow: visible; transform-origin: 50% 97%; transform: translateY(-140vh); filter: drop-shadow(0 10px 18px rgba(120, 10, 0, .35)); }
+.intro.is-go .intro__pin { animation: introDrop 1.15s cubic-bezier(.5, 0, .75, 0) .25s forwards, introPinOut .55s ease 1.55s forwards; }
+@keyframes introDrop {
+  0% { transform: translateY(-140vh); }
+  58% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  66% { transform: translateY(0) scale(1.12, .84); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  80% { transform: translateY(-9%) scale(.96, 1.05); animation-timing-function: ease-in; }
+  92% { transform: translateY(0) scale(1.03, .97); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes introPinOut { from { opacity: 1; } to { opacity: 0; } }
+.intro__pin-core { transform-box: fill-box; transform-origin: center; }
+.intro.is-go .intro__pin-core { animation: introCore .5s var(--ease) 1.25s forwards; }
+@keyframes introCore { to { transform: scale(1.36); fill: #fff; } }
+
+.intro__shadow { position: absolute; left: 46.68%; top: 63.6%; width: 18%; height: 4.5%; margin-left: -9%; margin-top: -2.25%; border-radius: 50%; background: radial-gradient(closest-side, rgba(10, 60, 100, .45), rgba(10, 60, 100, 0)); transform: scale(0); opacity: 0; }
+.intro.is-go .intro__shadow { animation: introShadow 1.15s cubic-bezier(.5, 0, .75, 0) .25s forwards, introPinOut .6s ease 1.6s forwards; }
+@keyframes introShadow { 0% { transform: scale(.1); opacity: 0; } 58% { transform: scale(1); opacity: 1; } 66% { transform: scale(1.2); } 80% { transform: scale(.8); opacity: .7; } 100% { transform: scale(1); opacity: 1; } }
+
+.intro__ripple { position: absolute; left: 46.68%; top: 63.6%; width: 0; height: 0; }
+.intro__ripple i { position: absolute; left: -60px; top: -18px; width: 120px; height: 36px; border-radius: 50%; border: 2px solid #fff; opacity: 0; }
+.intro.is-go .intro__ripple i { animation: introRipple 1.3s cubic-bezier(.2, .7, .3, 1) forwards; }
+.intro.is-go .intro__ripple i:nth-child(1) { animation-delay: .92s; }
+.intro.is-go .intro__ripple i:nth-child(2) { animation-delay: 1.08s; border-color: var(--sun); }
+.intro.is-go .intro__ripple i:nth-child(3) { animation-delay: 1.24s; }
+@keyframes introRipple { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(4.2); opacity: 0; } }
+
+/* destello que recorre solo la silueta del logotipo */
+.intro__shine { position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask: url(../logo-alpha.webp) center / 100% 100% no-repeat; mask: url(../logo-alpha.webp) center / 100% 100% no-repeat; }
+.intro__shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 30%; transform: skewX(-18deg);
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0)); }
+.intro.is-go .intro__shine::before { animation: introShine 1.2s ease-in-out 2.45s forwards; }
+@keyframes introShine { to { left: 120%; } }
+.intro.is-go .intro__stage { animation: introBreath 1.4s var(--ease) 2.3s both; }
+@keyframes introBreath { 0% { transform: scale(1); } 40% { transform: scale(1.025); } 100% { transform: scale(1); } }
+
+/* elección de idioma */
+.intro__choose { display: grid; justify-items: center; text-align: center; max-height: 0; opacity: 0; overflow: hidden; visibility: hidden;
+  transition: max-height 1s var(--ease), opacity .7s ease .25s, visibility 0s 1s; }
+.intro.is-choose .intro__choose { max-height: 560px; opacity: 1; visibility: visible; transition: max-height 1s var(--ease), opacity .7s ease .25s, visibility 0s; }
+.intro.is-choose .intro__stage { transform: scale(.62); margin-bottom: calc(min(600px, 86vw, 92vh) * -.25); animation: none; }
+.intro.is-played .intro__logo { animation: none; clip-path: none; }
+.intro.is-played .intro__pin, .intro.is-played .intro__shadow, .intro.is-played .intro__ripple { display: none; }
+.intro__choose h2 { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 22px; font-size: clamp(1.3rem, 2.6vw, 1.8rem); letter-spacing: -.02em; line-height: 1.15; }
+.intro__choose h2 span + span { font-size: .62em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #0b4f86; }
+.intro__langs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: min(640px, 92vw); }
+.intro__lang { appearance: none; display: flex; align-items: center; gap: 16px; text-align: left; padding: 18px 20px; border: 2px solid rgba(255,255,255,.75); background: rgba(255,255,255,.88);
+  color: var(--navy); font: inherit; cursor: pointer; box-shadow: 0 18px 40px -22px rgba(8, 50, 90, .7);
+  transform: translateY(18px); opacity: 0; transition: transform .35s var(--ease), background .25s, border-color .25s, box-shadow .35s, opacity .6s ease; }
+.intro.is-choose .intro__lang { transform: none; opacity: 1; transition-delay: .35s; }
+.intro.is-choose .intro__lang + .intro__lang { transition-delay: .48s; }
+.intro__lang:hover, .intro__lang:focus-visible { transform: translateY(-4px) !important; background: #fff; border-color: var(--navy); box-shadow: 0 26px 50px -22px rgba(8, 50, 90, .8); transition-delay: 0s !important; }
+.intro__lang:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+.intro__mono { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--navy); color: #fff; font-size: 1.05rem; letter-spacing: .06em; transition: background .25s, transform .35s var(--ease); }
+.intro__lang:hover .intro__mono, .intro__lang:focus-visible .intro__mono { background: var(--red); transform: rotate(-8deg) scale(1.06); }
+.intro__lang strong { display: block; font-size: 1.25rem; letter-spacing: -.01em; }
+.intro__lang small { display: block; font-size: .8rem; color: var(--muted); margin-top: 2px; }
+.intro__note { margin: 18px 0 0; font-size: .76rem; color: #0b4f86; opacity: .85; }
+.intro__skip { position: absolute; right: 18px; bottom: 18px; z-index: 3; appearance: none; border: 2px solid rgba(16,47,115,.35); background: rgba(255,255,255,.25); color: var(--navy);
+  font: inherit; font-weight: 700; font-size: .78rem; padding: 9px 14px; cursor: pointer; transition: background .2s, border-color .2s; }
+.intro__skip:hover { background: #fff; border-color: var(--navy); }
+.intro.is-choose .intro__skip { opacity: 0; pointer-events: none; }
+
+/* salida: telón hacia arriba */
+.intro.is-leaving { clip-path: inset(0 0 100% 0); pointer-events: none; }
+.intro.is-leaving .intro__center { transform: translateY(-40px); opacity: 0; transition: transform .8s var(--ease), opacity .5s ease; }
+
+@media (max-width: 560px) {
+  .intro__langs { grid-template-columns: 1fr; gap: 12px; }
+  .intro__lang { padding: 14px 16px; }
+  .intro__mono { width: 46px; height: 46px; }
+  .intro.is-choose .intro__stage { transform: scale(.72); margin-bottom: calc(86vw * -.19); }
+}
+@media (max-height: 620px) and (min-width: 561px) {
+  .intro.is-choose .intro__stage { transform: scale(.48); margin-bottom: calc(min(600px, 86vw, 92vh) * -.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-on .intro, .intro * { animation: none !important; transition: none !important; }
+  .intro__logo { clip-path: none !important; }
+  .intro__pin, .intro__shadow, .intro__ripple { display: none; }
+}
