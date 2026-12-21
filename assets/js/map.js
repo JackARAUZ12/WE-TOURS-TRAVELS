@@ -115,5 +115,52 @@
     return s;
   }
 
-  window.WE_MAP = { render, routeOf, proj };
+  /**
+   * Mapa general con todas las rutas superpuestas (una por gira).
+   * opts: { lang, label, colors: [] }
+   */
+  function renderAll(tours, places, opts) {
+    opts = opts || {};
+    const all = [];
+    const routes = tours.map(t => routeOf(t, places).map(id => proj(places[id])));
+    routes.forEach(r => r.forEach(p => all.push(p)));
+    if (!all.length) return "";
+    const [vx, vy, vw, vh] = bbox(all, 260, 30);
+    const u = vw / 100;
+    const uid = "a" + Math.random().toString(36).slice(2, 8);
+    let s = `<svg class="map map--all" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" role="img" aria-label="${esc(opts.label || "")}">`;
+    s += `<defs><clipPath id="${uid}"><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}"/></clipPath></defs><g clip-path="url(#${uid})">`;
+    s += `<rect class="map__sea" x="${vx}" y="${vy}" width="${vw}" height="${vh}"/>`;
+    s += `<path class="map__others" d="${G.others}"/><path class="map__land" d="${G.nic}"/><path class="map__lake" d="${G.lakes}"/>`;
+    routes.forEach((r, i) => {
+      if (r.length < 2) return;
+      const c = (opts.colors || [])[i % ((opts.colors || []).length || 1)] || "#e0261c";
+      s += `<g class="map__r" data-r="${i}" style="--c:${c};--i:${i}">`;
+      s += `<path class="map__route" pathLength="1" d="${smoothPath(r)}" style="stroke:${c};stroke-width:${(0.95 * u).toFixed(2)}px"/>`;
+      s += `<circle class="map__dot" cx="${r[0][0].toFixed(1)}" cy="${r[0][1].toFixed(1)}" r="${(1.3 * u).toFixed(2)}" style="fill:${c}"/>`;
+      s += `<circle class="map__dot" cx="${r[r.length - 1][0].toFixed(1)}" cy="${r[r.length - 1][1].toFixed(1)}" r="${(1.3 * u).toFixed(2)}" style="fill:${c}"/>`;
+      s += `</g>`;
+    });
+    const ref = (txt, lon, lat, cls) => {
+      const [x, y] = proj({ lon, lat });
+      if (x > vx && x < vx + vw && y > vy && y < vy + vh)
+        s += `<text class="map__ref ${cls || ""}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" style="font-size:${(2.6 * u).toFixed(2)}px">${txt}</text>`;
+    };
+    ref(opts.lang === "de" ? "PAZIFIK" : "OCÉANO PACÍFICO", -86.9, 11.45, "map__ref--sea");
+    ref(opts.lang === "de" ? "KARIBIK" : "MAR CARIBE", -83.2, 12.6, "map__ref--sea");
+    ref("Cocibolca", -85.3, 11.55, "map__ref--lake");
+    ref("COSTA RICA", -84.6, 10.62);
+    ref("HONDURAS", -86.0, 14.35);
+    // nombres de las ciudades principales como referencia
+    ["managua", "granada", "leon", "san-carlos", "matagalpa"].forEach(id => {
+      const p = places[id]; if (!p) return;
+      const [x, y] = proj(p);
+      if (x > vx && x < vx + vw && y > vy && y < vy + vh)
+        s += `<circle class="map__city" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.7 * u).toFixed(2)}"/><text class="map__label map__label--city" x="${(x + 1.6 * u).toFixed(1)}" y="${(y - 1.2 * u).toFixed(1)}" style="font-size:${(2.6 * u).toFixed(2)}px;stroke-width:${(0.8 * u).toFixed(2)}px">${esc(p.n)}</text>`;
+    });
+    s += `</g></svg>`;
+    return s;
+  }
+
+  window.WE_MAP = { render, renderAll, routeOf, proj };
 })();

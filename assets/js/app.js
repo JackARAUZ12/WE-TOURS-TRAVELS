@@ -48,7 +48,15 @@
       rights: "Todos los derechos reservados.",
       menu: "Menú",
       photo: "Foto",
-      west: "O"
+      west: "O",
+      statTours: "giras",
+      statDays: "días por ruta",
+      statYears: "años de experiencia",
+      scroll: "Desliza",
+      gallery: "Nicaragua en imágenes",
+      exploreKicker: n => `${n} rutas, un país`,
+      exploreHint: "Pasa el cursor o toca una gira para ver su recorrido en el mapa.",
+      exploreMap: "Mapa de todas las rutas"
     },
     de: {
       nav: { home: "Startseite", about: "Über mich", ven: "Nicaragua erleben", faq: "Häufig gestellte Fragen", contact: "Kontakt" },
@@ -94,7 +102,15 @@
       rights: "Alle Rechte vorbehalten.",
       menu: "Menü",
       photo: "Foto",
-      west: "W"
+      west: "W",
+      statTours: "Reisen",
+      statDays: "Tage pro Route",
+      statYears: "Jahre Erfahrung",
+      scroll: "Scrollen",
+      gallery: "Nicaragua in Bildern",
+      exploreKicker: n => `${n} Routen, ein Land`,
+      exploreHint: "Fahren Sie mit der Maus über eine Reise oder tippen Sie darauf, um ihre Route auf der Karte zu sehen.",
+      exploreMap: "Karte aller Routen"
     }
   };
 
@@ -106,6 +122,29 @@
     { img: "solentiname-islas", place: "solentiname", es: "Archipiélago de Solentiname", de: "Archipel Solentiname" },
     { img: "el-castillo", place: "el-castillo", es: "El Castillo, río San Juan", de: "El Castillo, Río San Juan" }
   ];
+
+  // Fotos de la galería en movimiento (Inicio). Solo se rotulan lugares seguros.
+  const GALLERY = [
+    { img: "portada-isletas", es: "Isletas de Granada", de: "Isletas von Granada" },
+    { img: "cerro-negro-boarding", es: "Cerro Negro", de: "Cerro Negro" },
+    { img: "leon-catedral", es: "León", de: "León" },
+    { img: "solentiname-ocaso", es: "Solentiname", de: "Solentiname" },
+    { img: "ometepe-playa", es: "Ometepe", de: "Ometepe" },
+    { img: "san-juan-del-sur", es: "San Juan del Sur", de: "San Juan del Sur" },
+    { img: "los-guatuzos", es: "Los Guatuzos", de: "Los Guatuzos" },
+    { img: "granada-atardecer", es: "Granada", de: "Granada" },
+    { img: "trekking-grupo", es: "", de: "" },
+    { img: "solentiname-petroglifos", es: "Solentiname", de: "Solentiname" },
+    { img: "el-castillo", es: "El Castillo", de: "El Castillo" },
+    { img: "crater-aereo", es: "", de: "" }
+  ];
+  const ROUTE_COLORS = ["#e0261c", "#0a6f9c", "#1f7d22", "#f39019", "#102f73", "#bc1888", "#5fb82f"];
+
+  // Título dividido en palabras para animarlo (se lee igual en lectores de pantalla)
+  function words(text) {
+    return esc(text).split(/\s+/).filter(Boolean).map((w, i) =>
+      `<span class="w"><span style="--i:${i}">${w}</span></span>`).join(" ");
+  }
 
   // ------------------------------------------------------------ estado
   const S = { lang: "es", d: null, route: "" };
@@ -223,18 +262,16 @@
 
   function tourCard(t, i) {
     const map = window.WE_MAP.render(t, P(), { mini: true, label: u().routeShort });
-    return `<a class="tcard reveal" href="${tourUrl(t)}" style="--d:${i * 70}ms">
-      <div class="tcard__pic">${pic(t.card_image || t.cover_image, "", { sizes: "(min-width: 1000px) 34vw, 92vw" })}
-        <span class="tcard__days"><b>${nDays(t)}</b><small>${esc(u().days)}</small></span>
-      </div>
+    return `<a class="tcard reveal" href="${tourUrl(t)}" style="--d:${(i % 3) * 90}ms">
+      <div class="tcard__pic">${pic(t.card_image || t.cover_image, "", { sizes: "(min-width: 1000px) 46vw, 92vw" })}</div>
+      <div class="tcard__shade" aria-hidden="true"></div>
+      ${nDays(t) ? `<span class="tcard__days"><b data-count="${nDays(t)}">${nDays(t)}</b><small>${esc(u().days)}</small></span>` : ""}
+      <div class="tcard__map" aria-hidden="true">${map}</div>
       <div class="tcard__body">
-        <div class="tcard__text">
-          <p class="tcard__dur">${esc(f(t, "duration"))}</p>
-          <h3>${esc(f(t, "title"))}</h3>
-          ${f(t, "tagline") ? `<p class="tcard__tag">${esc(f(t, "tagline"))}</p>` : ""}
-          <span class="tcard__go">${esc(u().seeTour)} ${ARROW}</span>
-        </div>
-        <div class="tcard__map" aria-hidden="true">${map}</div>
+        <p class="tcard__dur">${esc(f(t, "duration"))}</p>
+        <h3>${esc(f(t, "title"))}</h3>
+        ${f(t, "tagline") ? `<p class="tcard__tag">${esc(f(t, "tagline"))}</p>` : ""}
+        <span class="tcard__go">${esc(u().seeTour)} <i>${ARROW}</i></span>
       </div>
     </a>`;
   }
@@ -284,6 +321,9 @@
       const [h, ...r] = l.split("::"); return { h: h.trim(), t: r.join("::").trim() };
     });
     const tagline = b("home.hero_tagline").split(/(?<=\.)\s+/).filter(Boolean);
+    const dc = tours.map(t => +t.days_count).filter(Boolean);
+    const dmin = dc.length ? Math.min(...dc) : 0, dmax = dc.length ? Math.max(...dc) : 0;
+    const marquee = (tagline.concat(b("brand.slogan") ? [b("brand.slogan")] : [])).map(x => `<span>${esc(x)}</span><i aria-hidden="true"></i>`).join("");
 
     return `
     <section class="hero" aria-label="${esc(b("home.hero_title"))}">
@@ -294,30 +334,38 @@
       </div>
       <div class="hero__shade"></div>
       <div class="hero__in wrap">
-        <p class="kicker kicker--light">${esc(b("brand.presentation"))}</p>
-        <h1 class="hero__title">${esc(b("home.hero_title"))}</h1>
+        <p class="kicker kicker--light hero__kick">${esc(b("brand.presentation"))}</p>
+        <h1 class="hero__title">${words(b("home.hero_title"))}</h1>
         <p class="hero__text">${esc(b("home.hero_text"))}</p>
-        <div class="btns">
+        <div class="btns hero__btns">
           <a class="btn btn--sun" href="#/ven-a-nicaragua">${esc(b("home.cta_button"))} ${ARROW}</a>
           <a class="btn btn--ghost-light" href="#/sobre-mi">${esc(u().nav.about)}</a>
         </div>
       </div>
+      <ul class="hero__stats" aria-label="WE Tours &amp; Travels">
+        ${tours.length ? `<li><b data-count="${tours.length}">${tours.length}</b><span>${esc(u().statTours)}</span></li>` : ""}
+        ${dmax ? `<li><b>${dmin === dmax ? dmax : `${dmin}–${dmax}`}</b><span>${esc(u().statDays)}</span></li>` : ""}
+        <li><b data-count="15">15</b><span>${esc(u().statYears)}</span></li>
+      </ul>
+      <a class="hero__scroll" href="#/" data-jump="intro" aria-label="${esc(u().scroll)}"><span>${esc(u().scroll)}</span><i></i></a>
       <div class="hero__cap wrap" aria-live="polite">
-        <span class="hero__place">${esc(HERO[0][S.lang])}</span>
+        <span class="hero__num"><b>01</b> / ${String(HERO.length).padStart(2, "0")}</span>
+        <span class="hero__place"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>${esc(HERO[0][S.lang])}</span></span>
         <span class="hero__coord">${coords(HERO[0].place)}</span>
         <span class="hero__dots">${HERO.map((_, i) => `<button type="button" aria-label="${u().photo} ${i + 1}"${i === 0 ? ' aria-current="true"' : ""} data-go="${i}"></button>`).join("")}</span>
       </div>
     </section>
 
-    <section class="strip" aria-label="${esc(b("home.hero_tagline"))}">
-      <div class="strip__in wrap">${tagline.map((x, i) => `<span class="reveal" style="--d:${i * 120}ms">${esc(x)}</span>`).join("")}</div>
+    <section class="strip" id="intro" aria-label="${esc(b("home.hero_tagline"))}">
+      <div class="strip__track" aria-hidden="true">${marquee}${marquee}${marquee}${marquee}</div>
+      <p class="sr-only">${esc(b("home.hero_tagline"))}</p>
     </section>
 
     <section class="guide wrap">
       <div class="guide__pics reveal">
         <figure class="guide__main">${pic("walter-lancha", "Walter Espinoza", { sizes: "(min-width: 900px) 40vw, 90vw" })}</figure>
         <figure class="guide__inset">${pic("walter-retrato", "Walter Espinoza", { sizes: "220px" })}</figure>
-        <div class="guide__stat"><b>15</b><span>${esc(u().years)}</span></div>
+        <div class="guide__stat"><b data-count="15">15</b><span>${esc(u().years)}</span></div>
       </div>
       <div class="guide__text reveal" style="--d:120ms">
         <p class="kicker">${esc(b("home.guide_kicker"))}</p>
@@ -376,6 +424,16 @@
         ${rest.length ? `<button type="button" class="btn btn--line voices__more" data-a="${esc(u().moreVoices)}" data-b="${esc(u().lessVoices)}">${esc(u().moreVoices)} (${rest.length})</button>` : ""}
       </div>
     </section>` : ""}
+
+    <section class="gallery" aria-label="${esc(u().gallery)}">
+      <div class="wrap"><p class="kicker reveal">${esc(u().gallery)}</p></div>
+      <div class="gallery__track">
+        ${GALLERY.concat(GALLERY).map((g, i) => `<figure class="gallery__item${i % 3 === 1 ? " gallery__item--tall" : ""}"${i >= GALLERY.length ? ' aria-hidden="true"' : ""}>
+          ${pic(g.img, g[S.lang], { sizes: "420px" })}
+          ${g[S.lang] ? `<figcaption>${esc(g[S.lang])}</figcaption>` : ""}
+        </figure>`).join("")}
+      </div>
+    </section>
 
     ${ctaBand(b("home.cta_title"), b("home.cta_text"), b("home.cta_button"), "#/ven-a-nicaragua", "san-juan-del-sur")}
     `;
@@ -444,10 +502,23 @@
       <div class="phead__bg">${pic("crater-aereo", "", { eager: true, sizes: "100vw" })}</div>
       <div class="wrap phead__in reveal">
         <p class="kicker kicker--light">${esc(b("brand.slogan"))}</p>
-        <h1 class="h-hero">${esc(title)}</h1>
+        <h1 class="h-hero">${words(title)}</h1>
         <p class="phead__lead">${esc(b("ven.intro"))}</p>
       </div>
     </section>
+
+    ${S.d.tours.length ? `<section class="explore">
+      <div class="wrap explore__in">
+        <div class="explore__list reveal">
+          <p class="kicker">${esc(u().exploreKicker(S.d.tours.length))}</p>
+          <ol>${S.d.tours.map((t, i) => `<li><a href="${tourUrl(t)}" data-r="${i}" style="--c:${ROUTE_COLORS[i % ROUTE_COLORS.length]}">
+            <span class="explore__n">${String(i + 1).padStart(2, "0")}</span>
+            <span class="explore__t"><b>${esc(f(t, "title"))}</b><small>${esc(f(t, "duration"))}</small></span>${ARROW}</a></li>`).join("")}</ol>
+          <p class="explore__hint">${esc(u().exploreHint)}</p>
+        </div>
+        <div class="explore__map reveal" style="--d:120ms">${window.WE_MAP.renderAll(S.d.tours, P(), { lang: S.lang, label: u().exploreMap, colors: ROUTE_COLORS })}</div>
+      </div>
+    </section>` : ""}
 
     <section class="catalog wrap">
       ${S.d.tours.map((t, i) => {
@@ -503,7 +574,7 @@
         <div class="wrap thero__in">
           <a class="thero__back" href="#/ven-a-nicaragua">← ${esc(u().back)}</a>
           <p class="thero__meta"><span class="chip">${esc(f(t, "duration"))}</span><span>${String(idx + 1).padStart(2, "0")} / ${String(S.d.tours.length).padStart(2, "0")}</span></p>
-          <h1 class="h-hero">${esc(title)}</h1>
+          <h1 class="h-hero">${words(title)}</h1>
           ${f(t, "tagline") ? `<p class="thero__tag">${esc(f(t, "tagline"))}</p>` : ""}
         </div>
       </header>
@@ -687,7 +758,8 @@
     if (!slides.length) return;
     slides.forEach((s, k) => s.classList.toggle("is-on", k === i));
     $$(".hero__dots button").forEach((d, k) => d.toggleAttribute("aria-current", k === i));
-    $(".hero__place").textContent = HERO[i][S.lang];
+    $(".hero__place span").textContent = HERO[i][S.lang];
+    const num = $(".hero__num b"); if (num) num.textContent = String(i + 1).padStart(2, "0");
     $(".hero__coord").textContent = coords(HERO[i].place);
     // precarga la siguiente
     const nx = slides[(i + 1) % slides.length].querySelector("img");
@@ -700,6 +772,7 @@
     heroTimer = setInterval(() => { i = (i + 1) % slides.length; heroGo(i); }, 6500);
     $$(".hero__dots button").forEach(btn => btn.addEventListener("click", () => {
       stopHero(); i = +btn.dataset.go; heroGo(i);
+      const h = $(".hero"); if (h) h.classList.add("is-paused");
     }));
   }
 
@@ -711,6 +784,44 @@
       if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
     }), { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
     $$(".reveal, .map").forEach(el => io.observe(el));
+
+    // contadores
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cio = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      cio.unobserve(e.target);
+      const el = e.target, to = +el.dataset.count;
+      if (reduce || !to) return;
+      const t0 = performance.now(), dur = 1400;
+      const step = now => {
+        const k = Math.min(1, (now - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3)));
+        el.textContent = v;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      el.textContent = "0"; requestAnimationFrame(step);
+    }), { threshold: 0.6 });
+    $$("[data-count]").forEach(el => cio.observe(el));
+
+    // mapa general: resaltar la ruta de la gira señalada
+    const all = $(".map--all");
+    if (all) {
+      const hot = i => {
+        all.classList.toggle("has-hot", i != null);
+        $$(".map__r", all).forEach(g => g.classList.toggle("is-hot", g.dataset.r === String(i)));
+        $$(".explore__list a").forEach(a => a.classList.toggle("is-hot", a.dataset.r === String(i)));
+      };
+      $$(".explore__list a").forEach(a => {
+        a.addEventListener("mouseenter", () => hot(a.dataset.r));
+        a.addEventListener("focus", () => hot(a.dataset.r));
+        a.addEventListener("mouseleave", () => hot(null));
+        a.addEventListener("blur", () => hot(null));
+      });
+    }
+
+    // entrada suave de cada página
+    const m = $("#main");
+    m.classList.remove("enter"); void m.offsetWidth; m.classList.add("enter");
+    fxScroll();
 
     startHero();
 
@@ -785,12 +896,24 @@
   }
 
   // cabecera compacta al bajar
-  let lastY = 0;
-  window.addEventListener("scroll", () => {
-    const y = window.scrollY;
+  const PAR = ".hero__slides, .promise__bg, .cta__bg, .invite__bg, .phead__bg, .thero__bg, .contact__bg";
+  const noMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ticking = false;
+  function fxScroll() {
+    ticking = false;
+    const y = window.scrollY, H = document.documentElement.scrollHeight - innerHeight;
     document.body.classList.toggle("scrolled", y > 40);
-    lastY = y;
-  }, { passive: true });
+    const bar = $(".progress"); if (bar) bar.style.transform = `scaleX(${H > 0 ? Math.min(1, y / H) : 0})`;
+    if (noMotion) return;
+    $$(PAR).forEach(el => {
+      const r = el.parentElement.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      const k = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+      el.style.transform = `translate3d(0, ${(k * -9).toFixed(2)}%, 0)`;
+    });
+  }
+  window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(fxScroll); } }, { passive: true });
+  window.addEventListener("resize", () => requestAnimationFrame(fxScroll));
 
   $$(".lang button").forEach(btn => btn.addEventListener("click", () => setLang(btn.dataset.lang, true)));
   $(".burger").addEventListener("click", () => {
