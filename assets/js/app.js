@@ -1,0 +1,810 @@
+/* WE Tours & Travels · sitio público */
+(function () {
+  "use strict";
+
+  // ------------------------------------------------------------ textos de interfaz
+  const UI = {
+    es: {
+      nav: { home: "Inicio", about: "Sobre mí", ven: "Ven a Nicaragua", faq: "Preguntas frecuentes", contact: "Contacto" },
+      skip: "Saltar al contenido",
+      seeTour: "Ver la gira",
+      allTours: "Ver las cinco giras",
+      requestProgram: "Solicitar el programa detallado",
+      writeWa: "Escribir por WhatsApp",
+      writeMail: "Escribir un correo",
+      waTourMsg: t => `Hola Walter, me interesa la gira «${t}». ¿Me puedes enviar el programa detallado?`,
+      waMsg: "Hola Walter, me gustaría recibir información para viajar a Nicaragua.",
+      mailSubject: t => `Solicitud de programa: ${t}`,
+      days: "días",
+      years: "años",
+      yearsLabel: "acompañando viajeros de habla alemana por Centroamérica",
+      route: "Mapa orientativo de la ruta",
+      routeShort: "Ruta",
+      itinerary: "Itinerario",
+      stage: "Etapa",
+      included: "Qué incluye",
+      excluded: "Qué no incluye",
+      recommendations: "Recomendaciones",
+      price: "Precio",
+      conditions: "Condiciones",
+      pdf: "Descargar el programa (PDF)",
+      otherTours: "Otras giras",
+      back: "Todas las giras",
+      original: "Original en alemán",
+      translation: "Traducción del original en alemán",
+      showOriginal: "Ver original",
+      showTranslation: "Ver traducción",
+      excerpt: "Extracto",
+      moreVoices: "Leer más comentarios",
+      lessVoices: "Mostrar menos",
+      video: "Reproducir el video",
+      videoNote: "Al reproducirlo, el video se carga desde YouTube.",
+      videoKicker: "Nicaragua en video",
+      faqCats: "Temas",
+      sources: "Fuentes oficiales consultadas",
+      channels: { wa: "WhatsApp", mail: "Correo electrónico", messenger: "Messenger", fb: "Facebook", ig: "Instagram" },
+      notFound: "Esta página no existe.",
+      toHome: "Volver al inicio",
+      rights: "Todos los derechos reservados.",
+      menu: "Menú",
+      photo: "Foto",
+      west: "O"
+    },
+    de: {
+      nav: { home: "Startseite", about: "Über mich", ven: "Nicaragua erleben", faq: "Häufig gestellte Fragen", contact: "Kontakt" },
+      skip: "Zum Inhalt springen",
+      seeTour: "Zur Reise",
+      allTours: "Alle fünf Reisen ansehen",
+      requestProgram: "Ausführliches Reiseprogramm anfordern",
+      writeWa: "Per WhatsApp schreiben",
+      writeMail: "E-Mail schreiben",
+      waTourMsg: t => `Hallo Walter, ich interessiere mich für die Reise „${t}“. Können Sie mir das ausführliche Reiseprogramm senden?`,
+      waMsg: "Hallo Walter, ich möchte gerne Informationen zu einer Reise nach Nicaragua erhalten.",
+      mailSubject: t => `Anfrage Reiseprogramm: ${t}`,
+      days: "Tage",
+      years: "Jahre",
+      yearsLabel: "Erfahrung mit deutschsprachigen Reisenden in Mittelamerika",
+      route: "Orientierungskarte der Route",
+      routeShort: "Route",
+      itinerary: "Reiseverlauf",
+      stage: "Etappe",
+      included: "Im Reisepreis enthalten",
+      excluded: "Nicht im Reisepreis enthalten",
+      recommendations: "Empfehlungen",
+      price: "Reisepreis",
+      conditions: "Bedingungen",
+      pdf: "Reiseprogramm herunterladen (PDF)",
+      otherTours: "Weitere Reisen",
+      back: "Alle Reisen",
+      original: "Original auf Deutsch",
+      translation: "Übersetzung",
+      showOriginal: "Original anzeigen",
+      showTranslation: "Übersetzung anzeigen",
+      excerpt: "Auszug",
+      moreVoices: "Weitere Stimmen lesen",
+      lessVoices: "Weniger anzeigen",
+      video: "Video abspielen",
+      videoNote: "Beim Abspielen wird das Video von YouTube geladen.",
+      videoKicker: "Nicaragua im Video",
+      faqCats: "Themen",
+      sources: "Geprüfte offizielle Quellen",
+      channels: { wa: "WhatsApp", mail: "E-Mail", messenger: "Messenger", fb: "Facebook", ig: "Instagram" },
+      notFound: "Diese Seite existiert nicht.",
+      toHome: "Zur Startseite",
+      rights: "Alle Rechte vorbehalten.",
+      menu: "Menü",
+      photo: "Foto",
+      west: "W"
+    }
+  };
+
+  // Fotografías de la portada (rotan). Lugar = clave en WE_PLACES para mostrar coordenadas.
+  const HERO = [
+    { img: "cerro-negro-trekking", place: "cerro-negro", es: "Cerro Negro, León", de: "Cerro Negro, León" },
+    { img: "granada-atardecer", place: "granada", es: "Granada y el volcán Mombacho", de: "Granada und der Vulkan Mombacho" },
+    { img: "ometepe-concepcion", place: "concepcion", es: "Volcán Concepción, isla de Ometepe", de: "Vulkan Concepción, Insel Ometepe" },
+    { img: "solentiname-islas", place: "solentiname", es: "Archipiélago de Solentiname", de: "Archipel Solentiname" },
+    { img: "el-castillo", place: "el-castillo", es: "El Castillo, río San Juan", de: "El Castillo, Río San Juan" }
+  ];
+
+  // ------------------------------------------------------------ estado
+  const S = { lang: "es", d: null, route: "" };
+  const P = () => window.WE_PLACES || {};
+  const $ = (sel, el) => (el || document).querySelector(sel);
+  const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+  const u = () => UI[S.lang];
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  // Texto con párrafos (línea en blanco), saltos simples y *cursiva*
+  function fmt(s) {
+    if (!s) return "";
+    return String(s).trim().split(/\n\s*\n/).map(p =>
+      "<p>" + esc(p).replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/\n/g, "<br>") + "</p>").join("");
+  }
+  function inline(s) { return esc(s).replace(/\*(.+?)\*/g, "<em>$1</em>"); }
+  // Campo bilingüe sin mezclar idiomas: si falta la traducción, no se muestra.
+  const f = (o, k) => (o && o[`${k}_${S.lang}`]) || "";
+  const b = k => (S.d.blocks[k] && S.d.blocks[k][S.lang]) || "";
+  const set = k => S.d.settings[k] || "";
+
+  function imgSrc(name, w) {
+    if (!name) return "";
+    if (/^https?:\/\//.test(name)) return name;
+    return `assets/img/${name}-${w}.webp`;
+  }
+  function pic(name, alt, opts) {
+    opts = opts || {};
+    if (!name) return "";
+    const remote = /^https?:\/\//.test(name);
+    const src = remote ? name : imgSrc(name, 900);
+    const srcset = remote ? "" : ` srcset="${imgSrc(name, 900)} 900w, ${imgSrc(name, 2000)} 2000w" sizes="${opts.sizes || "100vw"}"`;
+    return `<img src="${src}"${srcset} alt="${esc(alt || "")}" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${opts.cls ? ` class="${opts.cls}"` : ""}>`;
+  }
+
+  function dms(v, pos, neg) {
+    const a = Math.abs(v), d = Math.floor(a), m = Math.round((a - d) * 60);
+    return `${d}°${String(m).padStart(2, "0")}′ ${v >= 0 ? pos : neg}`;
+  }
+  function coords(id) {
+    const p = P()[id];
+    return p ? `${dms(p.lat, "N", "S")} · ${dms(p.lon, "E", u().west)}` : "";
+  }
+
+  function waLink(msg) {
+    const n = set("whatsapp_number").replace(/\D/g, "");
+    return `https://wa.me/${n}${msg ? "?text=" + encodeURIComponent(msg) : ""}`;
+  }
+  function mailLink(subject) {
+    return `mailto:${set("email")}${subject ? "?subject=" + encodeURIComponent(subject) : ""}`;
+  }
+
+  const ARROW = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>`;
+  const ICONS = {
+    wa: `<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.2c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.2-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.7C5.3 9.8 10.1 5 16 5s10.7 4.8 10.7 10.6S21.9 26.2 16 26.2zm5.9-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2.1-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.1 2.9 1.1 3.5.9 4.1.8.6-.1 1.9-.8 2.2-1.6.3-.8.3-1.4.2-1.6-.1-.1-.3-.2-.6-.4z"/></svg>`,
+    mail: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
+    messenger: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.4 2 2 6.1 2 11.4c0 2.8 1.2 5.2 3.2 6.9V22l3.3-1.8c1.1.3 2.3.5 3.5.5 5.6 0 10-4.1 10-9.3S17.6 2 12 2zm1 12.5-2.5-2.7-5 2.7 5.5-5.8 2.6 2.7 4.9-2.7-5.5 5.8z"/></svg>`,
+    fb: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 8V6.3c0-.8.2-1.3 1.4-1.3H17V2h-2.6C11.3 2 10.3 3.6 10.3 6.1V8H8v3h2.3v11H14V11h2.6l.4-3z"/></svg>`,
+    ig: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>`
+  };
+
+  // ------------------------------------------------------------ rutas
+  const ROUTES = [
+    { re: /^\/?$/, view: viewHome, nav: "home" },
+    { re: /^\/sobre-mi\/?$/, view: viewAbout, nav: "about" },
+    { re: /^\/ven-a-nicaragua\/?$/, view: viewVen, nav: "ven" },
+    { re: /^\/ven-a-nicaragua\/([a-z0-9-]+)\/?$/, view: viewTour, nav: "ven" },
+    { re: /^\/preguntas-frecuentes\/?$/, view: viewFaq, nav: "faq" },
+    { re: /^\/contacto\/?$/, view: viewContact, nav: "contact" }
+  ];
+  const HREF = { home: "#/", about: "#/sobre-mi", ven: "#/ven-a-nicaragua", faq: "#/preguntas-frecuentes", contact: "#/contacto" };
+
+  function currentPath() {
+    const h = location.hash.replace(/^#/, "");
+    return h.startsWith("/") ? h : "/";
+  }
+
+  function render(scrollTop) {
+    const path = currentPath();
+    let match = null, r = null;
+    for (const x of ROUTES) { const m = path.match(x.re); if (m) { match = m; r = x; break; } }
+    const main = $("#main");
+    stopHero();
+    main.innerHTML = r ? r.view(match) : viewNotFound();
+    renderNav(r ? r.nav : "");
+    renderFooter();
+    $("#wa-fab").href = waLink(u().waMsg);
+    document.documentElement.lang = S.lang;
+    $(".skip").textContent = u().skip;
+    afterRender();
+    if (scrollTop !== false) window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+    S.route = path;
+  }
+
+  function renderNav(active) {
+    const n = u().nav;
+    n.ven = b("ven.title") || n.ven;
+    $("#nav").innerHTML = Object.keys(HREF).map(k =>
+      `<a href="${HREF[k]}"${k === active ? ' aria-current="page"' : ""}>${esc(n[k])}</a>`).join("") +
+      `<a class="top__wa" href="${waLink(u().waMsg)}" target="_blank" rel="noopener">${ICONS.wa}<span>${esc(set("whatsapp_display"))}</span></a>`;
+    $$(".lang button").forEach(btn => btn.setAttribute("aria-pressed", String(btn.dataset.lang === S.lang)));
+  }
+
+  function setTitle(t, desc) {
+    document.title = t ? `${t} · WE Tours & Travels` : `WE Tours & Travels – ${b("brand.presentation")}`;
+    const m = $('meta[name="description"]');
+    if (m) m.setAttribute("content", desc || b("brand.presentation") + " " + b("brand.slogan"));
+  }
+
+  // ------------------------------------------------------------ piezas comunes
+  function tourUrl(t) { return `#/ven-a-nicaragua/${t.slug}`; }
+  function nDays(t) { return t.days_count || ""; }
+
+  function tourCard(t, i) {
+    const map = window.WE_MAP.render(t, P(), { mini: true, label: u().routeShort });
+    return `<a class="tcard reveal" href="${tourUrl(t)}" style="--d:${i * 70}ms">
+      <div class="tcard__pic">${pic(t.card_image || t.cover_image, "", { sizes: "(min-width: 1000px) 34vw, 92vw" })}
+        <span class="tcard__days"><b>${nDays(t)}</b><small>${esc(u().days)}</small></span>
+      </div>
+      <div class="tcard__body">
+        <div class="tcard__text">
+          <p class="tcard__dur">${esc(f(t, "duration"))}</p>
+          <h3>${esc(f(t, "title"))}</h3>
+          ${f(t, "tagline") ? `<p class="tcard__tag">${esc(f(t, "tagline"))}</p>` : ""}
+          <span class="tcard__go">${esc(u().seeTour)} ${ARROW}</span>
+        </div>
+        <div class="tcard__map" aria-hidden="true">${map}</div>
+      </div>
+    </a>`;
+  }
+
+  function stars(n) {
+    if (!n) return "";
+    return `<span class="stars" aria-label="${n}/5">${"★".repeat(n)}</span>`;
+  }
+
+  function testimonial(t, i, hidden) {
+    const de = S.lang === "de";
+    const main = de ? t.original_text : (t.translation_es || t.original_text);
+    const alt = de ? "" : t.original_text;
+    return `<figure class="voice reveal${hidden ? " voice--more" : ""}" style="--d:${(i % 3) * 80}ms"${hidden ? " hidden" : ""}>
+      <p class="voice__theme">${esc(f(t, "theme"))}</p>
+      <blockquote lang="${de ? "de" : "es"}" data-alt-lang="de">${fmt(main)}</blockquote>
+      ${alt ? `<blockquote class="voice__orig" lang="de" hidden>${fmt(alt)}</blockquote>` : ""}
+      <figcaption>
+        <span class="voice__who"><b>${esc(t.author)}</b> · ${esc(t.travel_date)} ${stars(t.rating)}</span>
+        ${alt ? `<button type="button" class="voice__toggle" data-a="${esc(u().showOriginal)}" data-b="${esc(u().showTranslation)}">${esc(u().showOriginal)}</button>
+        <span class="voice__note">${esc(u().translation)}</span>` : ""}
+      </figcaption>
+    </figure>`;
+  }
+
+  function ctaBand(title, text, btnLabel, href, img) {
+    return `<section class="cta">
+      <div class="cta__bg">${pic(img, "", { sizes: "100vw" })}</div>
+      <div class="cta__in wrap reveal">
+        <h2>${esc(title)}</h2>
+        ${text ? `<p>${esc(text)}</p>` : ""}
+        <div class="btns">
+          <a class="btn btn--sun" href="${href}">${esc(btnLabel)} ${ARROW}</a>
+          <a class="btn btn--ghost-light" href="${waLink(u().waMsg)}" target="_blank" rel="noopener">${ICONS.wa} ${esc(u().writeWa)}</a>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  // ------------------------------------------------------------ INICIO
+  function viewHome() {
+    setTitle("", "");
+    const tours = S.d.tours;
+    const featured = S.d.testimonials.filter(t => t.featured);
+    const rest = S.d.testimonials.filter(t => !t.featured);
+    const items = b("home.diff_items").split("\n").filter(Boolean).map(l => {
+      const [h, ...r] = l.split("::"); return { h: h.trim(), t: r.join("::").trim() };
+    });
+    const tagline = b("home.hero_tagline").split(/(?<=\.)\s+/).filter(Boolean);
+
+    return `
+    <section class="hero" aria-label="${esc(b("home.hero_title"))}">
+      <div class="hero__slides">
+        ${HERO.map((h, i) => `<figure class="hero__slide${i === 0 ? " is-on" : ""}" data-i="${i}">
+          ${pic(h.img, h[S.lang], { eager: i === 0, sizes: "100vw" })}
+        </figure>`).join("")}
+      </div>
+      <div class="hero__shade"></div>
+      <div class="hero__in wrap">
+        <p class="kicker kicker--light">${esc(b("brand.presentation"))}</p>
+        <h1 class="hero__title">${esc(b("home.hero_title"))}</h1>
+        <p class="hero__text">${esc(b("home.hero_text"))}</p>
+        <div class="btns">
+          <a class="btn btn--sun" href="#/ven-a-nicaragua">${esc(b("home.cta_button"))} ${ARROW}</a>
+          <a class="btn btn--ghost-light" href="#/sobre-mi">${esc(u().nav.about)}</a>
+        </div>
+      </div>
+      <div class="hero__cap wrap" aria-live="polite">
+        <span class="hero__place">${esc(HERO[0][S.lang])}</span>
+        <span class="hero__coord">${coords(HERO[0].place)}</span>
+        <span class="hero__dots">${HERO.map((_, i) => `<button type="button" aria-label="${u().photo} ${i + 1}"${i === 0 ? ' aria-current="true"' : ""} data-go="${i}"></button>`).join("")}</span>
+      </div>
+    </section>
+
+    <section class="strip" aria-label="${esc(b("home.hero_tagline"))}">
+      <div class="strip__in wrap">${tagline.map((x, i) => `<span class="reveal" style="--d:${i * 120}ms">${esc(x)}</span>`).join("")}</div>
+    </section>
+
+    <section class="guide wrap">
+      <div class="guide__pics reveal">
+        <figure class="guide__main">${pic("walter-lancha", "Walter Espinoza", { sizes: "(min-width: 900px) 40vw, 90vw" })}</figure>
+        <figure class="guide__inset">${pic("walter-retrato", "Walter Espinoza", { sizes: "220px" })}</figure>
+        <div class="guide__stat"><b>15</b><span>${esc(u().years)}</span></div>
+      </div>
+      <div class="guide__text reveal" style="--d:120ms">
+        <p class="kicker">${esc(b("home.guide_kicker"))}</p>
+        <h2 class="h-xl">${esc(b("home.guide_title"))}</h2>
+        <div class="prose">${fmt(b("home.guide_text"))}</div>
+        <a class="link" href="#/sobre-mi">${esc(u().nav.about)} ${ARROW}</a>
+      </div>
+    </section>
+
+    <section class="diff">
+      <div class="wrap diff__in">
+        <header class="diff__head reveal">
+          <p class="kicker">${esc(b("home.diff_kicker"))}</p>
+          <h2 class="h-xl">${esc(b("home.diff_title"))}</h2>
+        </header>
+        <ol class="diff__list">
+          ${items.map((it, i) => `<li class="reveal" style="--d:${i * 90}ms"><span class="diff__n">0${i + 1}</span><h3>${esc(it.h)}</h3><p>${esc(it.t)}</p></li>`).join("")}
+        </ol>
+        <p class="diff__close reveal">${esc(b("home.diff_closing"))}</p>
+      </div>
+    </section>
+
+    ${b("home.promise_quote") ? `<section class="promise">
+      <div class="promise__bg">${pic("solentiname-ocaso", "", { sizes: "100vw" })}</div>
+      <div class="promise__in wrap reveal">
+        ${b("home.promise_question") ? `<p class="promise__q">${esc(b("home.promise_question"))}</p>` : ""}
+        <blockquote class="promise__quote">«${esc(b("home.promise_quote"))}»</blockquote>
+        <p class="promise__who"><b>Walter Espinoza</b></p>
+      </div>
+    </section>` : ""}
+
+    <section class="tours wrap" id="giras">
+      <header class="sec-head reveal">
+        <div>
+          <p class="kicker">${esc(b("home.tours_kicker"))}</p>
+          <h2 class="h-xl">${esc(b("home.tours_title"))}</h2>
+        </div>
+        <p class="sec-head__text">${esc(b("home.tours_text"))}</p>
+      </header>
+      <div class="tgrid">${tours.map(tourCard).join("")}</div>
+    </section>
+
+    ${S.d.testimonials.length ? `<section class="voices">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <div>
+            <p class="kicker">★★★★★</p>
+            <h2 class="h-xl">${esc(b("home.testimonials_title"))}</h2>
+          </div>
+          <p class="sec-head__text voices__note">${esc(b("home.testimonials_note"))}</p>
+        </header>
+        <div class="voices__grid">
+          ${featured.map((t, i) => testimonial(t, i)).join("")}
+          ${rest.map((t, i) => testimonial(t, i, true)).join("")}
+        </div>
+        ${rest.length ? `<button type="button" class="btn btn--line voices__more" data-a="${esc(u().moreVoices)}" data-b="${esc(u().lessVoices)}">${esc(u().moreVoices)} (${rest.length})</button>` : ""}
+      </div>
+    </section>` : ""}
+
+    ${ctaBand(b("home.cta_title"), b("home.cta_text"), b("home.cta_button"), "#/ven-a-nicaragua", "san-juan-del-sur")}
+    `;
+  }
+
+  // ------------------------------------------------------------ SOBRE MÍ
+  function viewAbout() {
+    setTitle(u().nav.about, b("about.title"));
+    const sec = n => ({ t: b(`about.s${n}_title`), x: b(`about.s${n}_text`) });
+    const s1 = sec(1), s2 = sec(2), s3 = sec(3), s4 = sec(4), s5 = sec(5);
+    return `
+    <section class="phead phead--about">
+      <div class="wrap phead__grid">
+        <div class="phead__text reveal">
+          <p class="kicker">${esc(u().nav.about)}</p>
+          <h1 class="h-hero">${esc(b("about.title"))}</h1>
+          <div class="prose prose--lead">${fmt(b("about.intro"))}</div>
+        </div>
+        <figure class="phead__pic reveal" style="--d:120ms">${pic("walter-microfono", "Walter Espinoza", { eager: true, sizes: "(min-width: 900px) 38vw, 90vw" })}
+          <figcaption>Walter Espinoza · ${esc(b("contact.signature_role"))}</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="chapter wrap">
+      <div class="chapter__num reveal"><b>15</b><span>${esc(u().years)}</span><small>${esc(u().yearsLabel)}</small></div>
+      <div class="chapter__body reveal" style="--d:100ms"><h2 class="h-lg">${esc(s1.t)}</h2><div class="prose">${fmt(s1.x)}</div></div>
+    </section>
+
+    <section class="chapter chapter--pic wrap">
+      <figure class="chapter__photo reveal">${pic("walter-lancha", "Walter Espinoza", { sizes: "(min-width: 900px) 40vw, 90vw" })}</figure>
+      <div class="chapter__body reveal" style="--d:100ms"><h2 class="h-lg">${esc(s2.t)}</h2><div class="prose">${fmt(s2.x)}</div></div>
+    </section>
+
+    <section class="philo">
+      <div class="wrap philo__in reveal">
+        <h2 class="h-lg">${esc(s3.t)}</h2>
+        <div class="prose prose--big">${fmt(s3.x)}</div>
+      </div>
+    </section>
+
+    <section class="chapter wrap">
+      <div class="chapter__body chapter__body--wide reveal"><h2 class="h-lg">${esc(s4.t)}</h2><div class="prose prose--cols">${fmt(s4.x)}</div></div>
+    </section>
+
+    <section class="invite">
+      <div class="invite__bg">${pic("crater-aereo", "", { sizes: "100vw" })}</div>
+      <div class="wrap invite__in reveal">
+        <h2 class="h-xl">${esc(s5.t)}</h2>
+        <div class="prose prose--lead">${fmt(s5.x)}</div>
+        <p class="invite__sig">Walter Espinoza</p>
+        <div class="btns">
+          <a class="btn btn--sun" href="#/ven-a-nicaragua">${esc(b("home.cta_button"))} ${ARROW}</a>
+          <a class="btn btn--ghost-light" href="#/contacto">${esc(u().nav.contact)}</a>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  // ------------------------------------------------------------ VEN A NICARAGUA
+  function viewVen() {
+    const title = b("ven.title") || u().nav.ven;
+    setTitle(title, b("ven.intro"));
+    const yt = set("youtube_id");
+    return `
+    <section class="phead phead--ven">
+      <div class="phead__bg">${pic("crater-aereo", "", { eager: true, sizes: "100vw" })}</div>
+      <div class="wrap phead__in reveal">
+        <p class="kicker kicker--light">${esc(b("brand.slogan"))}</p>
+        <h1 class="h-hero">${esc(title)}</h1>
+        <p class="phead__lead">${esc(b("ven.intro"))}</p>
+      </div>
+    </section>
+
+    <section class="catalog wrap">
+      ${S.d.tours.map((t, i) => {
+        const map = window.WE_MAP.render(t, P(), { lang: S.lang, label: u().route + ": " + f(t, "title") });
+        return `<article class="crow reveal${i % 2 ? " crow--flip" : ""}">
+          <a class="crow__pic" href="${tourUrl(t)}" tabindex="-1" aria-hidden="true">${pic(t.cover_image, "", { sizes: "(min-width: 1000px) 46vw, 92vw" })}
+            <span class="crow__days"><b>${nDays(t)}</b>${esc(u().days)}</span></a>
+          <div class="crow__body">
+            <p class="crow__idx">${String(i + 1).padStart(2, "0")} / ${String(S.d.tours.length).padStart(2, "0")} · ${esc(f(t, "duration"))}</p>
+            <h2 class="h-lg"><a href="${tourUrl(t)}">${esc(f(t, "title"))}</a></h2>
+            ${f(t, "tagline") ? `<p class="crow__tag">${esc(f(t, "tagline"))}</p>` : ""}
+            <div class="prose">${fmt(f(t, "intro").split(/\n\s*\n/)[0])}</div>
+            <a class="btn btn--sky" href="${tourUrl(t)}">${esc(u().seeTour)} ${ARROW}</a>
+          </div>
+          <div class="crow__map" aria-hidden="true">${map}</div>
+        </article>`;
+      }).join("")}
+    </section>
+
+    ${yt ? `<section class="video">
+      <div class="wrap video__in">
+        <p class="kicker kicker--light reveal">${esc(u().videoKicker)}</p>
+        <div class="video__frame reveal" data-yt="${esc(yt)}">
+          ${pic("ometepe-concepcion", "", { sizes: "(min-width: 1100px) 1000px, 92vw" })}
+          <button type="button" class="video__play"><span class="video__btn">▶</span><span>${esc(u().video)}</span></button>
+        </div>
+        <p class="video__note">${esc(u().videoNote)}</p>
+      </div>
+    </section>` : ""}
+
+    ${ctaBand(b("contact.question_title"), b("contact.question_text"), u().nav.contact, "#/contacto", "solentiname-atardecer")}`;
+  }
+
+  // ------------------------------------------------------------ FICHA DE GIRA
+  function viewTour(m) {
+    const t = S.d.tours.find(x => x.slug === m[1]);
+    if (!t) return viewNotFound();
+    const title = f(t, "title");
+    setTitle(title, f(t, "tagline") || f(t, "intro").slice(0, 160));
+    const days = t.days || [];
+    const hasLabels = days.some(d => f(d, "label"));
+    const others = S.d.tours.filter(x => x.slug !== t.slug);
+    const idx = S.d.tours.indexOf(t);
+    const waMsg = u().waTourMsg(title);
+    const map = window.WE_MAP.render(t, P(), { lang: S.lang, label: u().route + ": " + title });
+    const info = (label, text) => text ? `<div class="tinfo__item reveal"><h3>${esc(label)}</h3>${fmt(text)}</div>` : "";
+
+    return `
+    <article class="tour">
+      <header class="thero">
+        <div class="thero__bg">${pic(t.cover_image, title, { eager: true, sizes: "100vw" })}</div>
+        <div class="thero__shade"></div>
+        <div class="wrap thero__in">
+          <a class="thero__back" href="#/ven-a-nicaragua">← ${esc(u().back)}</a>
+          <p class="thero__meta"><span class="chip">${esc(f(t, "duration"))}</span><span>${String(idx + 1).padStart(2, "0")} / ${String(S.d.tours.length).padStart(2, "0")}</span></p>
+          <h1 class="h-hero">${esc(title)}</h1>
+          ${f(t, "tagline") ? `<p class="thero__tag">${esc(f(t, "tagline"))}</p>` : ""}
+        </div>
+      </header>
+
+      <div class="tbar"><div class="wrap tbar__in">
+        <span class="tbar__title">${esc(title)}</span>
+        <a class="btn btn--wa btn--sm" href="${waLink(waMsg)}" target="_blank" rel="noopener">${ICONS.wa} ${esc(u().requestProgram)}</a>
+      </div></div>
+
+      <section class="wrap tintro reveal">
+        <div class="prose prose--lead">${fmt(f(t, "intro"))}</div>
+      </section>
+
+      <section class="wrap tplan">
+        <div class="tplan__map">
+          <div class="tplan__sticky">
+            <p class="kicker">${esc(u().route)}</p>
+            ${map}
+          </div>
+        </div>
+        <div class="tplan__days">
+          <h2 class="h-lg reveal">${esc(f(t, "itinerary_title") || u().itinerary)}</h2>
+          <ol class="days">
+            ${days.map((d, i) => `<li class="day reveal" data-places="${esc((d.places || []).join(","))}">
+              <span class="day__lab">${esc(hasLabels ? f(d, "label") : `${u().stage} ${i + 1}`)}</span>
+              <div><h3>${esc(f(d, "title"))}</h3>${fmt(f(d, "body"))}</div>
+            </li>`).join("")}
+          </ol>
+        </div>
+      </section>
+
+      ${(f(t, "closing_title") || f(t, "closing") || f(t, "motto")) ? `<section class="tclose">
+        <div class="wrap tclose__in reveal">
+          ${f(t, "closing_title") ? `<h2 class="h-xl">${esc(f(t, "closing_title"))}</h2>` : ""}
+          ${fmt(f(t, "closing"))}
+          ${f(t, "motto") ? `<p class="tclose__motto">${esc(f(t, "motto"))}</p>` : ""}
+        </div>
+      </section>` : ""}
+
+      ${(t.show_services || f(t, "recommendations") || (t.price_visible && f(t, "price")) || f(t, "conditions")) ? `<section class="wrap tinfo">
+        ${t.price_visible ? info(u().price, f(t, "price")) : ""}
+        ${t.show_services ? info(u().included, f(t, "included")) : ""}
+        ${t.show_services ? info(u().excluded, f(t, "excluded")) : ""}
+        ${info(u().recommendations, f(t, "recommendations"))}
+        ${info(u().conditions, f(t, "conditions"))}
+      </section>` : ""}
+
+      <section class="tcta wrap reveal">
+        <div class="tcta__text">
+          <h2 class="h-lg">${esc(u().requestProgram)}</h2>
+          ${fmt(f(t, "cta"))}
+        </div>
+        <div class="btns">
+          <a class="btn btn--wa" href="${waLink(waMsg)}" target="_blank" rel="noopener">${ICONS.wa} ${esc(u().writeWa)}</a>
+          <a class="btn btn--line" href="${mailLink(u().mailSubject(title))}">${esc(u().writeMail)}</a>
+          ${t.pdf_url ? `<a class="btn btn--line" href="${esc(t.pdf_url)}" target="_blank" rel="noopener">${esc(u().pdf)}</a>` : ""}
+        </div>
+      </section>
+
+      <section class="tmore wrap">
+        <h2 class="h-lg reveal">${esc(u().otherTours)}</h2>
+        <div class="tgrid tgrid--4">${others.map(tourCard).join("")}</div>
+      </section>
+    </article>`;
+  }
+
+  // ------------------------------------------------------------ PREGUNTAS FRECUENTES
+  function viewFaq() {
+    setTitle(b("faq.title"), b("faq.subtitle"));
+    const cats = [];
+    S.d.faqs.forEach(q => {
+      const c = f(q, "category");
+      let g = cats.find(x => x.name === c);
+      if (!g) { g = { name: c, items: [] }; cats.push(g); }
+      g.items.push(q);
+    });
+    const sources = b("faq.sources") || (S.d.blocks["faq.sources"] || {}).es || "";
+    return `
+    <section class="phead phead--plain">
+      <div class="wrap reveal">
+        <p class="kicker">${esc(b("faq.subtitle"))}</p>
+        <h1 class="h-hero">${esc(b("faq.title"))}</h1>
+        <aside class="notice"><b>!</b><p>${esc(b("faq.disclaimer"))}</p></aside>
+      </div>
+    </section>
+    <section class="faq wrap">
+      <nav class="faq__nav" aria-label="${esc(u().faqCats)}">
+        <p class="kicker">${esc(u().faqCats)}</p>
+        ${cats.map((c, i) => `<a href="#/preguntas-frecuentes" data-jump="cat-${i}"><span>${String.fromCharCode(65 + i)}</span>${esc(c.name)}</a>`).join("")}
+      </nav>
+      <div class="faq__list">
+        ${cats.map((c, i) => `<section class="faq__cat" id="cat-${i}">
+          <h2 class="h-md"><span>${String.fromCharCode(65 + i)}</span>${esc(c.name)}</h2>
+          ${c.items.map(q => `<details class="qa"><summary>${esc(f(q, "question"))}<i aria-hidden="true"></i></summary><div class="qa__a">${fmt(f(q, "answer"))}</div></details>`).join("")}
+        </section>`).join("")}
+        <section class="faq__meta">
+          <h2 class="h-md">${esc(b("faq.updated_label"))}</h2>
+          ${fmt(b("faq.updated"))}
+          ${sources ? `<h3>${esc(u().sources)}</h3><ul class="sources">${sources.split("\n").filter(Boolean).map(l => {
+            const [n, ...r] = l.split("::"); const url = r.join("::").trim();
+            return `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(n.trim())}</a></li>`;
+          }).join("")}</ul>` : ""}
+        </section>
+      </div>
+    </section>
+    ${ctaBand(b("contact.question_title"), b("contact.question_text"), u().nav.contact, "#/contacto", "solentiname-muelle")}`;
+  }
+
+  // ------------------------------------------------------------ CONTACTO
+  function viewContact() {
+    setTitle(u().nav.contact, b("contact.title"));
+    const ch = [
+      ["wa", waLink(u().waMsg), set("whatsapp_display")],
+      ["mail", mailLink(""), set("email")],
+      ["messenger", set("messenger_url"), set("messenger_url").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")],
+      ["fb", set("facebook_url"), set("facebook_url").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")],
+      ["ig", set("instagram_url"), "@" + set("instagram_url").replace(/\/$/, "").split("/").pop()]
+    ].filter(c => c[1]);
+    return `
+    <section class="contact">
+      <div class="contact__bg">${pic("solentiname-muelle", "", { eager: true, sizes: "100vw" })}</div>
+      <div class="wrap contact__grid">
+        <div class="contact__text reveal">
+          <p class="kicker kicker--light">${esc(u().nav.contact)}</p>
+          <h1 class="h-hero">${esc(b("contact.title"))}</h1>
+          <div class="prose prose--lead">${fmt(b("contact.text"))}</div>
+          <p class="contact__sig"><b>${esc(b("contact.signature_name"))}</b><br>${esc(b("contact.signature_role"))}<br>WE Tours &amp; Travels</p>
+        </div>
+        <div class="contact__card reveal" style="--d:120ms">
+          <h2 class="h-md">${esc(b("contact.channels_title"))}</h2>
+          <ul class="channels">
+            ${ch.map(([k, href, label]) => `<li><a class="ch ch--${k}" href="${esc(href)}"${k === "mail" ? "" : ' target="_blank" rel="noopener"'}>
+              <span class="ch__ico">${ICONS[k]}</span><span class="ch__t"><b>${esc(u().channels[k])}</b><small>${esc(label)}</small></span>${ARROW}</a></li>`).join("")}
+          </ul>
+          <div class="contact__q">
+            <h3>${esc(b("contact.question_title"))}</h3>
+            <p>${esc(b("contact.question_text"))}</p>
+          </div>
+        </div>
+      </div>
+      <p class="contact__close wrap reveal">${esc(b("contact.closing"))}</p>
+    </section>`;
+  }
+
+  function viewNotFound() {
+    setTitle("404", "");
+    return `<section class="phead phead--plain"><div class="wrap"><h1 class="h-hero">404</h1><p>${esc(u().notFound)}</p><p><a class="btn btn--sky" href="#/">${esc(u().toHome)}</a></p></div></section>`;
+  }
+
+  // ------------------------------------------------------------ pie
+  function renderFooter() {
+    const n = u().nav; n.ven = b("ven.title") || n.ven;
+    $("#foot").innerHTML = `
+      <div class="foot__in wrap">
+        <div class="foot__brand">
+          <img src="assets/logo-we-tours.webp" alt="WE Tours &amp; Travels · Nicaragua · Experiencias inolvidables" width="768" height="512" loading="lazy">
+        </div>
+        <div class="foot__claim">
+          <p class="foot__slogan">${esc(b("brand.slogan"))}</p>
+          <p>${esc(b("brand.presentation"))}</p>
+        </div>
+        <nav class="foot__nav">${Object.keys(HREF).map(k => `<a href="${HREF[k]}">${esc(n[k])}</a>`).join("")}</nav>
+        <div class="foot__contact">
+          <a href="${waLink(u().waMsg)}" target="_blank" rel="noopener">${ICONS.wa} ${esc(set("whatsapp_display"))}</a>
+          <a href="${mailLink("")}">${ICONS.mail} ${esc(set("email"))}</a>
+          <span class="foot__social">
+            ${set("facebook_url") ? `<a href="${esc(set("facebook_url"))}" target="_blank" rel="noopener" aria-label="Facebook">${ICONS.fb}</a>` : ""}
+            ${set("messenger_url") ? `<a href="${esc(set("messenger_url"))}" target="_blank" rel="noopener" aria-label="Messenger">${ICONS.messenger}</a>` : ""}
+            ${set("instagram_url") ? `<a href="${esc(set("instagram_url"))}" target="_blank" rel="noopener" aria-label="Instagram">${ICONS.ig}</a>` : ""}
+          </span>
+        </div>
+      </div>
+      <div class="foot__base wrap"><span>© ${new Date().getFullYear()} WE Tours &amp; Travels · Walter Espinoza. ${esc(u().rights)}</span></div>`;
+  }
+
+  // ------------------------------------------------------------ comportamiento
+  let heroTimer = null;
+  function stopHero() { if (heroTimer) clearInterval(heroTimer); heroTimer = null; }
+  function heroGo(i) {
+    const slides = $$(".hero__slide");
+    if (!slides.length) return;
+    slides.forEach((s, k) => s.classList.toggle("is-on", k === i));
+    $$(".hero__dots button").forEach((d, k) => d.toggleAttribute("aria-current", k === i));
+    $(".hero__place").textContent = HERO[i][S.lang];
+    $(".hero__coord").textContent = coords(HERO[i].place);
+    // precarga la siguiente
+    const nx = slides[(i + 1) % slides.length].querySelector("img");
+    if (nx) nx.loading = "eager";
+  }
+  function startHero() {
+    const slides = $$(".hero__slide");
+    if (slides.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let i = 0;
+    heroTimer = setInterval(() => { i = (i + 1) % slides.length; heroGo(i); }, 6500);
+    $$(".hero__dots button").forEach(btn => btn.addEventListener("click", () => {
+      stopHero(); i = +btn.dataset.go; heroGo(i);
+    }));
+  }
+
+  let io = null;
+  function afterRender() {
+    // aparición al hacer scroll
+    if (io) io.disconnect();
+    io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    }), { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    $$(".reveal, .map").forEach(el => io.observe(el));
+
+    startHero();
+
+    // testimonios: original / traducción
+    $$(".voice__toggle").forEach(btn => btn.addEventListener("click", () => {
+      const fig = btn.closest(".voice");
+      const tr = fig.querySelector("blockquote:not(.voice__orig)"), or = fig.querySelector(".voice__orig");
+      const showOrig = or.hidden;
+      or.hidden = !showOrig; tr.hidden = showOrig;
+      btn.textContent = showOrig ? btn.dataset.b : btn.dataset.a;
+      fig.querySelector(".voice__note").textContent = showOrig ? u().original : u().translation;
+    }));
+    const more = $(".voices__more");
+    if (more) more.addEventListener("click", () => {
+      const hidden = $$(".voice--more");
+      const open = hidden[0] && hidden[0].hidden;
+      hidden.forEach(h => { h.hidden = !open; if (open) h.classList.add("in"); });
+      more.textContent = open ? more.dataset.b : `${more.dataset.a} (${hidden.length})`;
+    });
+
+    // video con fachada (no carga YouTube hasta que el visitante lo pide)
+    $$(".video__frame").forEach(fr => fr.querySelector(".video__play").addEventListener("click", () => {
+      fr.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(fr.dataset.yt)}?autoplay=1&rel=0" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    }));
+
+    // FAQ: saltos a categoría sin romper el enrutador
+    $$("[data-jump]").forEach(a => a.addEventListener("click", e => {
+      e.preventDefault();
+      const el = document.getElementById(a.dataset.jump);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+
+    // ficha: resaltar en el mapa los lugares del día visible
+    const daysEls = $$(".day[data-places]");
+    if (daysEls.length) {
+      const dio = new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting) return;
+        daysEls.forEach(d => d.classList.toggle("is-cur", d === e.target));
+        const ids = (e.target.dataset.places || "").split(",");
+        $$(".tplan .map__stop").forEach(st => st.classList.toggle("is-hot", ids.includes(st.dataset.p)));
+      }), { rootMargin: "-45% 0px -45% 0px" });
+      daysEls.forEach(d => dio.observe(d));
+    }
+
+    // barra fija de la ficha
+    const bar = $(".tbar");
+    if (bar) {
+      const hero = $(".thero");
+      const bio = new IntersectionObserver(([e]) => bar.classList.toggle("is-on", !e.isIntersecting));
+      bio.observe(hero);
+    }
+
+    closeMenu();
+  }
+
+  function closeMenu() {
+    document.body.classList.remove("menu-open");
+    const bt = $(".burger"); if (bt) bt.setAttribute("aria-expanded", "false");
+  }
+
+  function setLang(l, rerender) {
+    S.lang = l === "de" ? "de" : "es";
+    try { localStorage.setItem("we-lang", S.lang); } catch (e) {}
+    if (rerender) render(false);
+  }
+
+  function initialLang() {
+    const q = new URLSearchParams(location.search).get("lang");
+    if (q) return q;
+    try { const s = localStorage.getItem("we-lang"); if (s) return s; } catch (e) {}
+    return (navigator.language || "es").toLowerCase().startsWith("de") ? "de" : "es";
+  }
+
+  // cabecera compacta al bajar
+  let lastY = 0;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY;
+    document.body.classList.toggle("scrolled", y > 40);
+    lastY = y;
+  }, { passive: true });
+
+  $$(".lang button").forEach(btn => btn.addEventListener("click", () => setLang(btn.dataset.lang, true)));
+  $(".burger").addEventListener("click", () => {
+    const open = !document.body.classList.contains("menu-open");
+    document.body.classList.toggle("menu-open", open);
+    $(".burger").setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+  window.addEventListener("hashchange", () => render(true));
+
+  setLang(initialLang(), false);
+  window.WE_DATA.load().then(d => {
+    S.d = d;
+    document.body.dataset.source = d.source;
+    render(false);
+  });
+})();
