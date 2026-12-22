@@ -49,6 +49,7 @@
       menu: "Menú",
       photo: "Foto",
       west: "O",
+      admin: "Acceso al panel",
       statTours: "giras",
       statDays: "días por ruta",
       statYears: "años de experiencia",
@@ -103,6 +104,7 @@
       menu: "Menü",
       photo: "Foto",
       west: "W",
+      admin: "Verwaltung",
       statTours: "Reisen",
       statDays: "Tage pro Route",
       statYears: "Jahre Erfahrung",
@@ -747,7 +749,8 @@
           </span>
         </div>
       </div>
-      <div class="foot__base wrap"><span>© ${new Date().getFullYear()} WE Tours &amp; Travels · Walter Espinoza. ${esc(u().rights)}</span></div>`;
+      <div class="foot__base wrap"><span>© ${new Date().getFullYear()} WE Tours &amp; Travels · Walter Espinoza. ${esc(u().rights)}</span>
+        <a class="foot__admin" href="admin/" rel="nofollow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 1 1 12 0v2M5 10h14v11H5z" fill="none" stroke="currentColor" stroke-width="2"/></svg>${esc(u().admin)}</a></div>`;
   }
 
   // ------------------------------------------------------------ comportamiento

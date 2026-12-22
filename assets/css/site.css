@@ -877,3 +877,10 @@ em { font-style: italic; }
   .intro__logo { clip-path: none !important; }
   .intro__pin, .intro__shadow, .intro__ripple { display: none; }
 }
+
+/* acceso al panel administrativo (pie de página) */
+.foot__base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.foot__admin { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; text-decoration: none; color: var(--navy); border: 2px solid var(--navy); padding: 8px 14px; transition: background .2s, color .2s; }
+.foot__admin svg { width: 16px; height: 16px; }
+.foot__admin:hover { background: var(--navy); color: #fff; }
+.foot__base { padding-right: calc(var(--gut) + 70px); }
