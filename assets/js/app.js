@@ -148,6 +148,8 @@
       `<span class="w"><span style="--i:${i}">${w}</span></span>`).join(" ");
   }
 
+  const PREVIEW = new URLSearchParams(location.search).has("tema");
+
   // ------------------------------------------------------------ estado
   const S = { lang: "es", d: null, route: "" };
   const P = () => window.WE_PLACES || {};
@@ -175,6 +177,8 @@
     if (/^https?:\/\//.test(name)) return name;
     return `assets/img/${name}-${w}.webp`;
   }
+  // url() dentro de una variable CSS se resuelve contra la hoja de estilos: se pasa siempre absoluta
+  const absUrl = x => new URL(x, location.href).href;
   function pic(name, alt, opts) {
     opts = opts || {};
     if (!name) return "";
@@ -182,6 +186,30 @@
     const src = remote ? name : imgSrc(name, 900);
     const srcset = remote ? "" : ` srcset="${imgSrc(name, 900)} 900w, ${imgSrc(name, 2000)} 2000w" sizes="${opts.sizes || "100vw"}"`;
     return `<img src="${src}"${srcset} alt="${esc(alt || "")}" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${opts.cls ? ` class="${opts.cls}"` : ""}>`;
+  }
+
+  // Foto como obra: marco (mat | polaroid | offset | tape | arch), halo desenfocado de la propia foto,
+  // efecto de entrada (fx: wipe | iris | rise | focus | curtain), parallax interior y, si se pide, inclinación 3D.
+  function art(name, alt, o) {
+    o = o || {};
+    if (!name) return "";
+    const tag = o.href ? "a" : "figure";
+    const cls = ["art", "art--" + (o.style || "mat"), o.cls || "", o.tilt ? "tilt" : ""].filter(Boolean).join(" ");
+    const attrs = [
+      `class="${cls}"`,
+      o.href ? `href="${o.href}"` : "",
+      o.attrs || "",
+      o.fx ? `data-fx="${o.fx}"` : "",
+      o.par !== false ? `data-par="${o.par || 1}"` : "",
+      `style="--src:url('${esc(absUrl(imgSrc(name, 900)))}')${o.rot != null ? `;--rot:${o.rot}deg` : ""}"`
+    ].filter(Boolean).join(" ");
+    const capTag = tag === "figure" && o.style !== "polaroid" ? "figcaption" : "span";
+    const cap = o.cap ? `<${capTag} class="art__cap">${esc(o.cap)}</${capTag}>` : (o.style === "polaroid" ? `<span class="art__cap" aria-hidden="true"></span>` : "");
+    return `<${tag} ${attrs}>
+      <span class="art__glow" aria-hidden="true"></span>
+      <span class="art__frame"><span class="art__win">${pic(name, alt, { sizes: o.sizes, eager: o.eager })}</span>${o.style === "polaroid" ? cap : ""}</span>
+      ${o.style === "polaroid" ? "" : cap}${o.extra || ""}
+    </${tag}>`;
   }
 
   function dms(v, pos, neg) {
@@ -365,8 +393,8 @@
 
     <section class="guide wrap">
       <div class="guide__pics reveal">
-        <figure class="guide__main">${pic("walter-lancha", "Walter Espinoza", { sizes: "(min-width: 900px) 40vw, 90vw" })}</figure>
-        <figure class="guide__inset">${pic("walter-retrato", "Walter Espinoza", { sizes: "220px" })}</figure>
+        ${art("walter-lancha", "Walter Espinoza", { style: "mat", cls: "guide__main", fx: "focus", tilt: true, rot: -1.5, sizes: "(min-width: 900px) 40vw, 90vw" })}
+        ${art("walter-retrato", "Walter Espinoza", { style: "polaroid", cls: "guide__inset", cap: "Walter Espinoza", fx: "rise", par: false, sizes: "220px" })}
         <div class="guide__stat"><b data-count="15">15</b><span>${esc(u().years)}</span></div>
       </div>
       <div class="guide__text reveal" style="--d:120ms">
@@ -430,10 +458,9 @@
     <section class="gallery" aria-label="${esc(u().gallery)}">
       <div class="wrap"><p class="kicker reveal">${esc(u().gallery)}</p></div>
       <div class="gallery__track">
-        ${GALLERY.concat(GALLERY).map((g, i) => `<figure class="gallery__item${i % 3 === 1 ? " gallery__item--tall" : ""}"${i >= GALLERY.length ? ' aria-hidden="true"' : ""}>
-          ${pic(g.img, g[S.lang], { sizes: "420px" })}
-          ${g[S.lang] ? `<figcaption>${esc(g[S.lang])}</figcaption>` : ""}
-        </figure>`).join("")}
+        ${GALLERY.concat(GALLERY).map((g, i) => art(g.img, g[S.lang], {
+          style: "polaroid", cls: "gallery__item" + (i % 3 === 1 ? " gallery__item--tall" : ""), cap: g[S.lang], par: false,
+          attrs: i >= GALLERY.length ? 'aria-hidden="true"' : "", sizes: "420px" })).join("")}
       </div>
     </section>
 
@@ -454,8 +481,7 @@
           <h1 class="h-hero">${esc(b("about.title"))}</h1>
           <div class="prose prose--lead">${fmt(b("about.intro"))}</div>
         </div>
-        <figure class="phead__pic reveal" style="--d:120ms">${pic("walter-microfono", "Walter Espinoza", { eager: true, sizes: "(min-width: 900px) 38vw, 90vw" })}
-          <figcaption>Walter Espinoza · ${esc(b("contact.signature_role"))}</figcaption></figure>
+        ${art("walter-microfono", "Walter Espinoza", { style: "arch", cls: "phead__pic", fx: "iris", eager: true, cap: `Walter Espinoza · ${b("contact.signature_role")}`, sizes: "(min-width: 900px) 38vw, 90vw" })}
       </div>
     </section>
 
@@ -465,7 +491,7 @@
     </section>
 
     <section class="chapter chapter--pic wrap">
-      <figure class="chapter__photo reveal">${pic("walter-lancha", "Walter Espinoza", { sizes: "(min-width: 900px) 40vw, 90vw" })}</figure>
+      ${art("walter-lancha", "Walter Espinoza", { style: "tape", cls: "chapter__photo", fx: "wipe", tilt: true, sizes: "(min-width: 900px) 40vw, 90vw" })}
       <div class="chapter__body reveal" style="--d:100ms"><h2 class="h-lg">${esc(s2.t)}</h2><div class="prose">${fmt(s2.x)}</div></div>
     </section>
 
@@ -526,8 +552,8 @@
       ${S.d.tours.map((t, i) => {
         const map = window.WE_MAP.render(t, P(), { lang: S.lang, label: u().route + ": " + f(t, "title") });
         return `<article class="crow reveal${i % 2 ? " crow--flip" : ""}">
-          <a class="crow__pic" href="${tourUrl(t)}" tabindex="-1" aria-hidden="true">${pic(t.cover_image, "", { sizes: "(min-width: 1000px) 46vw, 92vw" })}
-            <span class="crow__days"><b>${nDays(t)}</b>${esc(u().days)}</span></a>
+          ${art(t.cover_image, "", { style: "offset", cls: "crow__pic", href: tourUrl(t), attrs: 'tabindex="-1" aria-hidden="true"', fx: i % 2 ? "wipe" : "curtain", tilt: true, sizes: "(min-width: 1000px) 46vw, 92vw",
+            extra: nDays(t) ? `<span class="crow__days"><b>${nDays(t)}</b>${esc(u().days)}</span>` : "" })}
           <div class="crow__body">
             <p class="crow__idx">${String(i + 1).padStart(2, "0")} / ${String(S.d.tours.length).padStart(2, "0")} · ${esc(f(t, "duration"))}</p>
             <h2 class="h-lg"><a href="${tourUrl(t)}">${esc(f(t, "title"))}</a></h2>
@@ -543,7 +569,7 @@
     ${yt ? `<section class="video">
       <div class="wrap video__in">
         <p class="kicker kicker--light reveal">${esc(u().videoKicker)}</p>
-        <div class="video__frame reveal" data-yt="${esc(yt)}">
+        <div class="video__frame reveal ambient" data-yt="${esc(yt)}" style="--src:url('${absUrl(imgSrc("ometepe-concepcion", 900))}')">
           ${pic("ometepe-concepcion", "", { sizes: "(min-width: 1100px) 1000px, 92vw" })}
           <button type="button" class="video__play"><span class="video__btn">▶</span><span>${esc(u().video)}</span></button>
         </div>
@@ -586,8 +612,9 @@
         <a class="btn btn--wa btn--sm" href="${waLink(waMsg)}" target="_blank" rel="noopener">${ICONS.wa} ${esc(u().requestProgram)}</a>
       </div></div>
 
-      <section class="wrap tintro reveal">
-        <div class="prose prose--lead">${fmt(f(t, "intro"))}</div>
+      <section class="wrap tintro${t.card_image && t.card_image !== t.cover_image ? " tintro--pic" : ""}">
+        <div class="prose prose--lead reveal">${fmt(f(t, "intro"))}</div>
+        ${t.card_image && t.card_image !== t.cover_image ? art(t.card_image, "", { style: "polaroid", cls: "tintro__art", cap: f(t, "duration"), fx: "focus", tilt: true, sizes: "(min-width: 900px) 30vw, 80vw" }) : ""}
       </section>
 
       <section class="wrap tplan">
@@ -732,7 +759,7 @@
     $("#foot").innerHTML = `
       <div class="foot__in wrap">
         <div class="foot__brand">
-          <img src="assets/logo-we-tours.webp" alt="WE Tours &amp; Travels · Nicaragua · Experiencias inolvidables" width="768" height="512" loading="lazy">
+          <img src="assets/logo-alpha.webp" alt="WE Tours &amp; Travels · Nicaragua · Experiencias inolvidables" width="768" height="512" loading="lazy">
         </div>
         <div class="foot__claim">
           <p class="foot__slogan">${esc(b("brand.slogan"))}</p>
@@ -779,6 +806,27 @@
     }));
   }
 
+  // Inclinación 3D que sigue al cursor (solo con ratón, no en pantallas táctiles)
+  const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  function tiltOn() {
+    if (!fine || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    $$(".tilt, .tcard").forEach(el => {
+      if (el.dataset.tilt) return; el.dataset.tilt = "1";
+      const card = el.classList.contains("tcard");
+      const tgt = card ? el : el.querySelector(".art__frame");
+      if (!tgt) return;
+      const g = document.createElement("span"); g.className = "glare"; g.setAttribute("aria-hidden", "true"); tgt.appendChild(g);
+      el.classList.add("tilt");
+      el.addEventListener("pointermove", e => {
+        const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        el.classList.add("is-tilting");
+        tgt.style.transform = `perspective(900px) rotateX(${((.5 - y) * 7).toFixed(2)}deg) rotateY(${((x - .5) * 9).toFixed(2)}deg)${card ? " translateY(-8px)" : ""}`;
+        tgt.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); tgt.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+      });
+      el.addEventListener("pointerleave", () => { el.classList.remove("is-tilting"); tgt.style.transform = ""; });
+    });
+  }
+
   let io = null;
   function afterRender() {
     // aparición al hacer scroll
@@ -786,7 +834,9 @@
     io = new IntersectionObserver(es => es.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
     }), { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-    $$(".reveal, .map").forEach(el => io.observe(el));
+    $$(".reveal, .map, [data-fx]").forEach(el => io.observe(el));
+    tiltOn();
+    if (window.WE_THEMES) WE_THEMES.refresh(S.lang);
 
     // contadores
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -887,7 +937,7 @@
 
   function setLang(l, rerender) {
     S.lang = l === "de" ? "de" : "es";
-    try { localStorage.setItem("we-lang", S.lang); } catch (e) {}
+    if (!PREVIEW) { try { localStorage.setItem("we-lang", S.lang); } catch (e) {} }
     if (rerender) render(false);
   }
 
@@ -908,6 +958,12 @@
     document.body.classList.toggle("scrolled", y > 40);
     const bar = $(".progress"); if (bar) bar.style.transform = `scaleX(${H > 0 ? Math.min(1, y / H) : 0})`;
     if (noMotion) return;
+    $$(".art[data-par]").forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -100 || r.top > innerHeight + 100) return;
+      const k = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+      el.style.setProperty("--py", `${(k * -6 * (+el.dataset.par || 1)).toFixed(2)}%`);
+    });
     $$(PAR).forEach(el => {
       const r = el.parentElement.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight) return;
@@ -937,6 +993,7 @@
   window.WE_DATA.load().then(d => {
     S.d = d;
     document.body.dataset.source = d.source;
+    if (window.WE_THEMES) WE_THEMES.init(d.settings, S.lang);
     render(false);
   });
 })();

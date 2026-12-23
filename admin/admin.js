@@ -48,7 +48,7 @@ async function boot() {
 
 function viewLogin(note, bad) {
   app.innerHTML = `<div class="login"><form class="login__card" id="lf">
-    <img src="../assets/logo-we-tours.webp" alt="WE Tours &amp; Travels">
+    <img src="../assets/logo-alpha.webp" alt="WE Tours &amp; Travels">
     <h1>Panel administrativo</h1>
     <div class="f"><label for="em">Correo electrónico</label><input id="em" type="email" autocomplete="username" required></div>
     <div class="f"><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" minlength="8"></div>
@@ -106,13 +106,13 @@ async function enter() {
 
 const SECTIONS = [
   ["tours", "Giras"], ["testimonials", "Testimonios"], ["faqs", "Preguntas frecuentes"],
-  ["blocks", "Textos del sitio"], ["settings", "Contacto y ajustes"], ["media", "Fotos y PDF"]
+  ["blocks", "Textos del sitio"], ["themes", "Plantillas de temporada"], ["settings", "Contacto y ajustes"], ["media", "Fotos y PDF"]
 ];
 
 function shell(email) {
   app.innerHTML = `<div class="shell">
     <aside class="side">
-      <img src="../assets/logo-wordmark.webp" alt="WE Tours &amp; Travels">
+      <img src="../assets/logo-wordmark-alpha.webp" alt="WE Tours &amp; Travels">
       <nav>${SECTIONS.map(([k, n]) => `<button type="button" data-s="${k}">${n}</button>`).join("")}</nav>
       <div class="side__foot">
         <a href="${SITE}" target="_blank" rel="noopener">Ver el sitio ↗</a>
@@ -129,7 +129,7 @@ function shell(email) {
 function go(s) {
   SECTION = s;
   $$(".side nav button").forEach(b => b.toggleAttribute("aria-current", b.dataset.s === s));
-  ({ tours: listTours, testimonials: listTestimonials, faqs: listFaqs, blocks: editBlocks, settings: editSettings, media: viewMedia })[s]();
+  ({ tours: listTours, testimonials: listTestimonials, faqs: listFaqs, blocks: editBlocks, themes: viewThemes, settings: editSettings, media: viewMedia })[s]();
 }
 
 // ------------------------------------------------------------------ utilidades de formulario
@@ -506,7 +506,7 @@ async function editBlocks() {
 
 // ------------------------------------------------------------------ ajustes
 async function editSettings() {
-  const rows = await must(sb.from("settings").select("*").order("key"));
+  const rows = (await must(sb.from("settings").select("*").order("key"))).filter(r => !r.key.startsWith("theme"));
   $("#main").innerHTML = `<div class="head"><div><h1>Contacto y ajustes</h1><p>Canales de contacto que aparecen en todo el sitio y el video de la sección Ven a Nicaragua.</p></div></div>
     <form id="sf" class="card">${rows.map(r => field(r.key, r.label || r.key, r.value)).join("")}
     <div class="savebar"><button class="btn btn--ok">Guardar</button></div></form>`;
@@ -516,6 +516,121 @@ async function editSettings() {
     for (const r of rows) if (b[r.key] !== r.value) await must(sb.from("settings").update({ value: b[r.key] }).eq("key", r.key));
     toast("Ajustes guardados");
   });
+}
+
+// ------------------------------------------------------------------ plantillas de temporada
+const ORIGIN = { de: "Alemania", ni: "Nicaragua", "de-ni": "Alemania y Nicaragua" };
+const fmtDay = d => d.toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "");
+function nextRange(t) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const y = today.getFullYear();
+  const cands = [t.when(y), t.when(y + 1)];
+  if (t.also) cands.unshift(t.also(y));
+  return cands.find(([, e]) => e >= today) || cands[cands.length - 1];
+}
+async function saveSetting(key, value, label) {
+  await must(sb.from("settings").upsert({ key, value, label }, { onConflict: "key" }));
+}
+
+async function viewThemes() {
+  const T = window.WE_THEMES;
+  const rows = await must(sb.from("settings").select("key,value").in("key", ["theme", "theme_texts"]));
+  const get = k => (rows.find(r => r.key === k) || {}).value || "";
+  const cur = get("theme");
+  let texts = {}; try { texts = JSON.parse(get("theme_texts") || "{}") || {}; } catch (e) { texts = {}; }
+  const today = T.forDate(new Date());
+  const live = cur === "auto" ? today : T.BY[cur] || null;
+  const state = cur === "auto"
+    ? `<b>Automático</b> · cambia sola según la fecha. Hoy: <b>${live ? esc(live.name.es) : "diseño normal (no hay festividad)"}</b>`
+    : live ? `<b>${esc(live.name.es)}</b> · fija hasta que la cambies o la quites` : `<b>Diseño normal</b> · sin plantilla de temporada`;
+
+  $("#main").innerHTML = `<div class="head"><div><h1>Plantillas de temporada</h1>
+    <p>Decora el sitio para una festividad alemana o nicaragüense con un solo clic: saludo en español y alemán, adornos, colores y animaciones. Las fotos y los textos no cambian. Usa «Vista previa» para verla antes; nadie más la ve hasta que pulses «Activar».</p></div></div>
+    <div class="card thnow">
+      <div><span class="thnow__k">Ahora en el sitio</span><p>${state}</p></div>
+      <div class="row">
+        <button class="btn btn--line btn--sm" id="th-normal-prev">Vista previa del diseño normal</button>
+        ${cur === "auto" ? "" : `<button class="btn btn--line btn--sm" id="th-auto">Modo automático por fecha</button>`}
+        ${cur ? `<button class="btn btn--bad btn--sm" id="th-off">Quitar plantilla (diseño normal)</button>` : ""}
+      </div>
+    </div>
+    <div class="ths">${T.LIST.map(t => {
+      const [a, b] = nextRange(t);
+      const on = cur === t.id, auto = cur === "auto" && today && today.id === t.id;
+      const c = texts[t.id] || {};
+      return `<article class="th${on || auto ? " is-on" : ""}" data-id="${t.id}" style="--c1:${t.colors[0]};--c2:${t.colors[1] || t.colors[0]};--c3:${t.colors[2] || t.colors[0]}">
+        <div class="th__art"><span class="th__ico">${T.ICON[t.icon]}</span>${on ? '<span class="th__badge">Activa</span>' : auto ? '<span class="th__badge">Activa hoy (automático)</span>' : ""}</div>
+        <div class="th__body">
+          <h3>${esc(t.name.es)}</h3>
+          <p class="th__de" lang="de">${esc(t.name.de)}</p>
+          <p class="th__when">${a.getTime() === b.getTime() ? fmtDay(a) : `${fmtDay(a)} – ${fmtDay(b)}`} ${b.getFullYear()} · ${ORIGIN[t.origin]}</p>
+          <div class="row">
+            <button class="btn btn--line btn--sm" data-prev="${t.id}">Vista previa</button>
+            ${on ? `<button class="btn btn--sm btn--ok" disabled>✓ Activa</button>` : `<button class="btn btn--sm" data-on="${t.id}">Activar</button>`}
+          </div>
+          <details class="more th__msg"><summary>Cambiar el saludo</summary>
+            <div class="f"><label>Saludo · ES</label><textarea name="es" rows="2" placeholder="${esc(t.msg.es)}">${esc(c.es || "")}</textarea></div>
+            <div class="f"><label>Saludo · DE</label><textarea name="de" rows="2" lang="de" placeholder="${esc(t.msg.de)}">${esc(c.de || "")}</textarea></div>
+            <p class="hint">Vacío = se usa el saludo sugerido (el texto gris).</p>
+            <div class="row"><button class="btn btn--ok btn--sm" data-msg="${t.id}">Guardar saludo</button></div>
+          </details>
+        </div>
+      </article>`;
+    }).join("")}</div>`;
+
+  const activate = async (id, label) => {
+    await saveSetting("theme", id, "Plantilla de temporada");
+    toast(label);
+    viewThemes();
+  };
+  const msgOf = id => {
+    const box = $(`.th[data-id="${id}"]`);
+    return { es: $('[name="es"]', box).value.trim(), de: $('[name="de"]', box).value.trim() };
+  };
+  $$("[data-on]").forEach(b => b.addEventListener("click", () => activate(b.dataset.on, `Plantilla «${T.BY[b.dataset.on].name.es}» activada en el sitio`)));
+  $$("[data-prev]").forEach(b => b.addEventListener("click", () => previewTheme(b.dataset.prev, msgOf(b.dataset.prev), activate)));
+  $("#th-normal-prev").addEventListener("click", () => previewTheme("none", {}, activate));
+  const auto = $("#th-auto"); if (auto) auto.addEventListener("click", () => activate("auto", "Modo automático activado: el sitio cambia de plantilla según la fecha"));
+  const off = $("#th-off"); if (off) off.addEventListener("click", () => activate("", "Plantilla quitada: el sitio vuelve al diseño normal"));
+  $$("[data-msg]").forEach(b => b.addEventListener("click", async () => {
+    const id = b.dataset.msg, m = msgOf(id);
+    if (m.es || m.de) texts[id] = m; else delete texts[id];
+    await saveSetting("theme_texts", JSON.stringify(texts), "Saludos de las plantillas (JSON)");
+    toast("Saludo guardado");
+  }));
+}
+
+function previewTheme(id, msg, activate) {
+  const T = window.WE_THEMES;
+  const t = T.BY[id];
+  let lang = "es", device = "pc";
+  const url = () => {
+    const q = new URLSearchParams({ tema: id, lang });
+    if (msg.es) q.set("msg_es", msg.es);
+    if (msg.de) q.set("msg_de", msg.de);
+    return `${SITE}?${q}#/`;
+  };
+  const m = modal(t ? `Vista previa · ${t.name.es}` : "Vista previa · diseño normal", `
+    <div class="pv__bar">
+      <div class="seg" role="group" aria-label="Idioma"><button type="button" data-l="es" aria-pressed="true">Español</button><button type="button" data-l="de" aria-pressed="false">Deutsch</button></div>
+      <div class="seg" role="group" aria-label="Pantalla"><button type="button" data-d="pc" aria-pressed="true">Computadora</button><button type="button" data-d="mobile" aria-pressed="false">Celular</button></div>
+      <a class="btn btn--line btn--sm" id="pv-tab" target="_blank" rel="noopener">Abrir en otra pestaña ↗</a>
+      ${t ? `<button type="button" class="btn btn--ok btn--sm" id="pv-on">Activar esta plantilla</button>` : ""}
+    </div>
+    <div class="pv__stage" data-d="pc"><iframe title="Vista previa del sitio" id="pv-frame"></iframe></div>
+    <p class="hint">Solo tú ves esta vista previa. El sitio público no cambia hasta que pulses «Activar».</p>`);
+  m.el.classList.add("modal--wide");
+  const load = () => { $("#pv-frame", m.el).src = url(); $("#pv-tab", m.el).href = url(); };
+  $$("[data-l]", m.el).forEach(b => b.addEventListener("click", () => {
+    lang = b.dataset.l; $$("[data-l]", m.el).forEach(x => x.setAttribute("aria-pressed", String(x === b))); load();
+  }));
+  $$("[data-d]", m.el).forEach(b => b.addEventListener("click", () => {
+    device = b.dataset.d; $$("button[data-d]", m.el).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $(".pv__stage", m.el).dataset.d = device;
+  }));
+  const on = $("#pv-on", m.el);
+  if (on) on.addEventListener("click", () => { m.close(); activate(id, `Plantilla «${t.name.es}» activada en el sitio`); });
+  load();
 }
 
 boot();
