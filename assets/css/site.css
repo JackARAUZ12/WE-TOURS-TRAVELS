@@ -1114,3 +1114,100 @@ em { font-style: italic; }
   .top__brand { padding: 4px 7px; }
   .top__brand img, .scrolled .top__brand img { height: 26px; }
 }
+
+/* =====================================================================
+   FOTOS VIVAS · zoom de acercamiento/alejamiento y parallax ligados al scroll
+   (--p lo calcula app.js: -1 al entrar por abajo, 0 en el centro, 1 al salir por arriba)
+   Se usan las propiedades translate / scale / rotate para no chocar con las
+   animaciones de entrada ni con el zoom al pasar el ratón (que usan transform).
+   ===================================================================== */
+[data-motion] { --p: 0; }
+.art__win img {
+  transform: none; translate: var(--mtx, 0) var(--mty, 0); scale: var(--msc, 1.15); rotate: var(--mrt, 0deg);
+  transition: transform 1.2s var(--ease), filter 1.2s var(--ease);
+}
+.art[data-motion="zin"]  { --msc: calc(1.08 + (var(--p) + 1) * .17); }            /* se acerca: 1.08 → 1.42 */
+.art[data-motion="zout"] { --msc: calc(1.45 - (var(--p) + 1) * .17); }            /* se aleja: 1.45 → 1.11 */
+.art[data-motion="par"]  { --msc: 1.32; --mty: calc(var(--p) * -14%); }           /* parallax vertical */
+.art[data-motion="pan"]  { --msc: 1.3; --mtx: calc(var(--p) * -11%); --mty: calc(var(--p) * -4%); }  /* barrido */
+.art[data-motion="spin"] { --msc: calc(1.3 + var(--p) * .1); --mrt: calc(var(--p) * 4deg); }        /* giro con zoom */
+/* profundidad: el marco completo flota a otra velocidad que la página */
+.art[data-depth] { translate: 0 calc(var(--p) * var(--depth, 40) * -1px); }
+/* zoom extra al pasar el ratón (se suma al del scroll) */
+.art:hover .art__win img, .art[data-fx].in:hover .art__win img { transform: scale(1.1); }
+/* entradas: parten más cerca y desenfocadas */
+[data-fx="focus"] .art__win img { transform: scale(1.35); filter: blur(18px) saturate(.5); }
+[data-fx="focus"].in .art__win img { transform: none; filter: none; transition: transform 2.2s var(--ease), filter 1.6s var(--ease); }
+[data-fx="curtain"] .art__win img { transform: scale(1.35); }
+[data-fx="curtain"].in .art__win img { transform: none; transition: transform 2.4s var(--ease) .2s; }
+[data-fx="wipe"] .art__win img, [data-fx="iris"] .art__win img, [data-fx="rise"] .art__win img { transform: scale(1.3); }
+[data-fx="wipe"].in .art__win img, [data-fx="iris"].in .art__win img, [data-fx="rise"].in .art__win img { transform: none; transition: transform 2.2s var(--ease) .1s; }
+
+/* tarjetas de gira: parallax dentro de la tarjeta + zoom lento continuo */
+.tcard__pic[data-motion] img { translate: 0 calc(var(--p) * -9%); scale: calc(1.16 + (var(--p) + 1) * .05); }
+
+/* fondos grandes de sección: parallax fuerte y acercamiento mientras se pasa */
+.promise__bg, .cta__bg, .invite__bg, .phead__bg, .thero__bg, .contact__bg {
+  transform: none !important; translate: 0 calc(var(--p) * -11%); scale: calc(1.04 + (var(--p) + 1) * .09);
+}
+.promise__bg img, .cta__bg img, .invite__bg img, .phead__bg img, .contact__bg img { animation-duration: 18s; }
+
+/* ---------- PORTADA: al bajar la foto se acerca y el texto sube y se desvanece */
+.hero { --hp: 0; --hmx: 0; --hmy: 0; }
+.hero__slides { transform: none !important; translate: 0 calc(var(--hp) * 22%); scale: calc(1 + var(--hp) * .22); transform-origin: 50% 30%; }
+.hero__in, .hero__stats { translate: 0 calc(var(--hp) * -90px); opacity: calc(1 - var(--hp) * 1.4); }
+.hero__shade { opacity: calc(1 + var(--hp) * .4); }
+/* el ratón mueve levemente la foto (profundidad) */
+.hero__slide img { translate: calc(var(--hmx) * -1.8%) calc(var(--hmy) * -1.8%); transition: translate 1.2s cubic-bezier(.2, .7, .1, 1); }
+/* cambio de foto: la nueva llega acercándose y enfocando; la anterior se aleja y se funde */
+.hero__slide { transition: none; opacity: 0; z-index: 0; }
+.hero__slide.is-on { opacity: 1; z-index: 2; animation: heroIn 1.8s cubic-bezier(.2, .7, .1, 1) both; }
+.hero__slide.is-out { opacity: 1; z-index: 1; animation: heroOut 1.7s cubic-bezier(.6, 0, .4, 1) both; }
+@keyframes heroIn { from { opacity: 0; scale: 1.18; filter: blur(14px) brightness(1.25); } 60% { filter: blur(0) brightness(1.05); } to { opacity: 1; scale: 1; filter: none; } }
+@keyframes heroOut { from { opacity: 1; scale: 1; } to { opacity: 0; scale: 1.08; filter: blur(6px); } }
+/* Ken Burns distinto en cada foto: acercamientos y alejamientos en direcciones diferentes */
+.hero__slide:nth-child(1).is-on img { animation: kb1 9s linear both; }
+.hero__slide:nth-child(2).is-on img { animation: kb2 9s linear both; }
+.hero__slide:nth-child(3).is-on img { animation: kb3 9s linear both; }
+.hero__slide:nth-child(4).is-on img { animation: kb4 9s linear both; }
+.hero__slide:nth-child(5).is-on img { animation: kb5 9s linear both; }
+@keyframes kb1 { from { transform: scale(1.22) translate(2%, 2%); } to { transform: scale(1.04) translate(0, 0); } }
+@keyframes kb2 { from { transform: scale(1.03) translate(-1%, 0); } to { transform: scale(1.22) translate(2.5%, -1.5%); } }
+@keyframes kb3 { from { transform: scale(1.2) translate(-2.5%, 1%); } to { transform: scale(1.06) translate(1.5%, -1%); } }
+@keyframes kb4 { from { transform: scale(1.05) translate(0, -2%); } to { transform: scale(1.25) translate(-2%, 1.5%); } }
+@keyframes kb5 { from { transform: scale(1.24) translate(0, 0); } to { transform: scale(1.05) translate(-2%, 2%); } }
+
+/* ficha de gira: la portada también se acerca al bajar */
+.thero__bg img { animation: kb2 16s linear both; }
+
+/* ---------- transición entre páginas: cortina azul con el pin del logotipo */
+.ptrans { position: fixed; inset: 0; z-index: 95; pointer-events: none; visibility: hidden; }
+.ptrans i { position: absolute; inset: 0; transform: translateY(101%); }
+.ptrans i:first-child { background: var(--navy); }
+.ptrans i:last-child { background: var(--sky-grad); }
+.ptrans b { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; background: url(../logo-pin.webp) center / contain no-repeat; opacity: 0; transform: scale(.6); filter: drop-shadow(0 12px 20px rgba(0,0,0,.35)); }
+.ptrans.is-in, .ptrans.is-out { visibility: visible; pointer-events: auto; }
+.ptrans.is-in i:first-child { animation: ptUp .5s cubic-bezier(.7, 0, .3, 1) forwards; }
+.ptrans.is-in i:last-child { animation: ptUp .5s cubic-bezier(.7, 0, .3, 1) .06s forwards; }
+.ptrans.is-in b { animation: ptPin .45s cubic-bezier(.2, .7, .3, 1.4) .25s forwards; }
+.ptrans.is-out i { transform: translateY(0); }
+.ptrans.is-out i:last-child { animation: ptAway .75s cubic-bezier(.7, 0, .3, 1) forwards; }
+.ptrans.is-out i:first-child { animation: ptAway .75s cubic-bezier(.7, 0, .3, 1) .08s forwards; }
+.ptrans.is-out b { opacity: 1; transform: scale(1); animation: ptPinOut .35s ease forwards; }
+@keyframes ptUp { from { transform: translateY(101%); } to { transform: translateY(0); } }
+@keyframes ptAway { from { transform: translateY(0); } to { transform: translateY(-101%); } }
+@keyframes ptPin { to { opacity: 1; transform: scale(1); } }
+@keyframes ptPinOut { to { opacity: 0; transform: translateY(-40px) scale(.8); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .art__win img, .tcard__pic img, .promise__bg, .cta__bg, .invite__bg, .phead__bg, .thero__bg, .contact__bg,
+  .hero__slides, .hero__in, .hero__stats, .hero__slide img { translate: none !important; scale: none !important; rotate: none !important; opacity: 1; }
+  .art[data-depth] { translate: none; }
+  .hero__slide.is-on, .hero__slide.is-out { animation: none; }
+  .hero__slide.is-out { opacity: 0; }
+  .ptrans { display: none; }
+}
+
+/* ninguna foto en movimiento puede provocar desplazamiento lateral */
+html, body { overflow-x: clip; }
+.art__win, .invite, .tcard__pic { overflow: hidden; }

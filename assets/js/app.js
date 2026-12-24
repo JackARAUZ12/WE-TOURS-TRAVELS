@@ -190,6 +190,10 @@
 
   // Foto como obra: marco (mat | polaroid | offset | tape | arch), halo desenfocado de la propia foto,
   // efecto de entrada (fx: wipe | iris | rise | focus | curtain), parallax interior y, si se pide, inclinación 3D.
+  // Movimientos que recorre cada foto mientras se hace scroll:
+  // zin = se acerca · zout = se aleja · par = parallax vertical · pan = barrido lateral · spin = giro con zoom
+  const MOTIONS = ["zout", "par", "zin", "pan", "spin"];
+  let motionN = 0;
   function art(name, alt, o) {
     o = o || {};
     if (!name) return "";
@@ -200,8 +204,9 @@
       o.href ? `href="${o.href}"` : "",
       o.attrs || "",
       o.fx ? `data-fx="${o.fx}"` : "",
-      o.par !== false ? `data-par="${o.par || 1}"` : "",
-      `style="--src:url('${esc(absUrl(imgSrc(name, 900)))}')${o.rot != null ? `;--rot:${o.rot}deg` : ""}"`
+      o.motion !== false ? `data-motion="${o.motion || MOTIONS[(motionN++) % MOTIONS.length]}"` : "",
+      o.depth ? `data-depth` : "",
+      `style="--src:url('${esc(absUrl(imgSrc(name, 900)))}')${o.rot != null ? `;--rot:${o.rot}deg` : ""}${o.depth ? `;--depth:${o.depth}` : ""}"`
     ].filter(Boolean).join(" ");
     const capTag = tag === "figure" && o.style !== "polaroid" ? "figcaption" : "span";
     const cap = o.cap ? `<${capTag} class="art__cap">${esc(o.cap)}</${capTag}>` : (o.style === "polaroid" ? `<span class="art__cap" aria-hidden="true"></span>` : "");
@@ -293,7 +298,7 @@
   function tourCard(t, i) {
     const map = window.WE_MAP.render(t, P(), { mini: true, label: u().routeShort });
     return `<a class="tcard reveal" href="${tourUrl(t)}" style="--d:${(i % 3) * 90}ms">
-      <div class="tcard__pic">${pic(t.card_image || t.cover_image, "", { sizes: "(min-width: 1000px) 46vw, 92vw" })}</div>
+      <div class="tcard__pic" data-motion="card">${pic(t.card_image || t.cover_image, "", { sizes: "(min-width: 1000px) 46vw, 92vw" })}</div>
       <div class="tcard__shade" aria-hidden="true"></div>
       ${nDays(t) ? `<span class="tcard__days"><b data-count="${nDays(t)}">${nDays(t)}</b><small>${esc(u().days)}</small></span>` : ""}
       <div class="tcard__map" aria-hidden="true">${map}</div>
@@ -393,8 +398,8 @@
 
     <section class="guide wrap">
       <div class="guide__pics reveal">
-        ${art("walter-lancha", "Walter Espinoza", { style: "mat", cls: "guide__main", fx: "focus", tilt: true, rot: -1.5, sizes: "(min-width: 900px) 40vw, 90vw" })}
-        ${art("walter-retrato", "Walter Espinoza", { style: "polaroid", cls: "guide__inset", cap: "Walter Espinoza", fx: "rise", par: false, sizes: "220px" })}
+        ${art("walter-lancha", "Walter Espinoza", { style: "mat", cls: "guide__main", fx: "focus", tilt: true, rot: -1.5, motion: "zout", depth: 30, sizes: "(min-width: 900px) 40vw, 90vw" })}
+        ${art("walter-retrato", "Walter Espinoza", { style: "polaroid", cls: "guide__inset", cap: "Walter Espinoza", fx: "rise", motion: "zin", depth: 110, sizes: "220px" })}
         <div class="guide__stat"><b data-count="15">15</b><span>${esc(u().years)}</span></div>
       </div>
       <div class="guide__text reveal" style="--d:120ms">
@@ -459,7 +464,7 @@
       <div class="wrap"><p class="kicker reveal">${esc(u().gallery)}</p></div>
       <div class="gallery__track">
         ${GALLERY.concat(GALLERY).map((g, i) => art(g.img, g[S.lang], {
-          style: "polaroid", cls: "gallery__item" + (i % 3 === 1 ? " gallery__item--tall" : ""), cap: g[S.lang], par: false,
+          style: "polaroid", cls: "gallery__item" + (i % 3 === 1 ? " gallery__item--tall" : ""), cap: g[S.lang], motion: ["zin", "pan", "zout", "spin"][i % 4], depth: [20, 60, 35, 80][i % 4],
           attrs: i >= GALLERY.length ? 'aria-hidden="true"' : "", sizes: "420px" })).join("")}
       </div>
     </section>
@@ -481,7 +486,7 @@
           <h1 class="h-hero">${esc(b("about.title"))}</h1>
           <div class="prose prose--lead">${fmt(b("about.intro"))}</div>
         </div>
-        ${art("walter-microfono", "Walter Espinoza", { style: "arch", cls: "phead__pic", fx: "iris", eager: true, cap: `Walter Espinoza · ${b("contact.signature_role")}`, sizes: "(min-width: 900px) 38vw, 90vw" })}
+        ${art("walter-microfono", "Walter Espinoza", { style: "arch", cls: "phead__pic", fx: "iris", eager: true, motion: "zout", depth: 40, cap: `Walter Espinoza · ${b("contact.signature_role")}`, sizes: "(min-width: 900px) 38vw, 90vw" })}
       </div>
     </section>
 
@@ -491,7 +496,7 @@
     </section>
 
     <section class="chapter chapter--pic wrap">
-      ${art("walter-lancha", "Walter Espinoza", { style: "tape", cls: "chapter__photo", fx: "wipe", tilt: true, sizes: "(min-width: 900px) 40vw, 90vw" })}
+      ${art("walter-lancha", "Walter Espinoza", { style: "tape", cls: "chapter__photo", fx: "wipe", tilt: true, motion: "par", depth: 70, sizes: "(min-width: 900px) 40vw, 90vw" })}
       <div class="chapter__body reveal" style="--d:100ms"><h2 class="h-lg">${esc(s2.t)}</h2><div class="prose">${fmt(s2.x)}</div></div>
     </section>
 
@@ -552,7 +557,7 @@
       ${S.d.tours.map((t, i) => {
         const map = window.WE_MAP.render(t, P(), { lang: S.lang, label: u().route + ": " + f(t, "title") });
         return `<article class="crow reveal${i % 2 ? " crow--flip" : ""}">
-          ${art(t.cover_image, "", { style: "offset", cls: "crow__pic", href: tourUrl(t), attrs: 'tabindex="-1" aria-hidden="true"', fx: i % 2 ? "wipe" : "curtain", tilt: true, sizes: "(min-width: 1000px) 46vw, 92vw",
+          ${art(t.cover_image, "", { style: "offset", cls: "crow__pic", href: tourUrl(t), attrs: 'tabindex="-1" aria-hidden="true"', fx: i % 2 ? "wipe" : "curtain", tilt: true, motion: ["par", "zin", "pan", "zout", "spin"][i % 5], depth: 45, sizes: "(min-width: 1000px) 46vw, 92vw",
             extra: nDays(t) ? `<span class="crow__days"><b>${nDays(t)}</b>${esc(u().days)}</span>` : "" })}
           <div class="crow__body">
             <p class="crow__idx">${String(i + 1).padStart(2, "0")} / ${String(S.d.tours.length).padStart(2, "0")} · ${esc(f(t, "duration"))}</p>
@@ -614,7 +619,7 @@
 
       <section class="wrap tintro${t.card_image && t.card_image !== t.cover_image ? " tintro--pic" : ""}">
         <div class="prose prose--lead reveal">${fmt(f(t, "intro"))}</div>
-        ${t.card_image && t.card_image !== t.cover_image ? art(t.card_image, "", { style: "polaroid", cls: "tintro__art", cap: f(t, "duration"), fx: "focus", tilt: true, sizes: "(min-width: 900px) 30vw, 80vw" }) : ""}
+        ${t.card_image && t.card_image !== t.cover_image ? art(t.card_image, "", { style: "polaroid", cls: "tintro__art", cap: f(t, "duration"), fx: "focus", tilt: true, motion: "zin", depth: 90, sizes: "(min-width: 900px) 30vw, 80vw" }) : ""}
       </section>
 
       <section class="wrap tplan">
@@ -786,7 +791,11 @@
   function heroGo(i) {
     const slides = $$(".hero__slide");
     if (!slides.length) return;
-    slides.forEach((s, k) => s.classList.toggle("is-on", k === i));
+    slides.forEach((s, k) => {
+      const was = s.classList.contains("is-on");
+      s.classList.toggle("is-on", k === i);
+      if (was && k !== i) { s.classList.add("is-out"); setTimeout(() => s.classList.remove("is-out"), 1700); }
+    });
     $$(".hero__dots button").forEach((d, k) => d.toggleAttribute("aria-current", k === i));
     $(".hero__place span").textContent = HERO[i][S.lang];
     const num = $(".hero__num b"); if (num) num.textContent = String(i + 1).padStart(2, "0");
@@ -836,6 +845,7 @@
     }), { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
     $$(".reveal, .map, [data-fx]").forEach(el => io.observe(el));
     tiltOn();
+    motionCollect(); motionKick();
     if (window.WE_THEMES) WE_THEMES.refresh(S.lang);
 
     // contadores
@@ -957,19 +967,56 @@
     const y = window.scrollY, H = document.documentElement.scrollHeight - innerHeight;
     document.body.classList.toggle("scrolled", y > 40);
     const bar = $(".progress"); if (bar) bar.style.transform = `scaleX(${H > 0 ? Math.min(1, y / H) : 0})`;
-    if (noMotion) return;
-    $$(".art[data-par]").forEach(el => {
-      const r = el.getBoundingClientRect();
-      if (r.bottom < -100 || r.top > innerHeight + 100) return;
-      const k = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
-      el.style.setProperty("--py", `${(k * -6 * (+el.dataset.par || 1)).toFixed(2)}%`);
-    });
-    $$(PAR).forEach(el => {
-      const r = el.parentElement.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > innerHeight) return;
-      const k = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
-      el.style.transform = `translate3d(0, ${(k * -9).toFixed(2)}%, 0)`;
-    });
+    if (!noMotion) motionKick();
+  }
+
+  // ------------------------------------------------------------ motor de movimiento
+  // Cada elemento recibe --p: -1 al entrar por abajo, 0 en el centro de la pantalla, 1 al salir por arriba.
+  // El valor se suaviza con inercia, así el zoom y el parallax se sienten fluidos y no a saltos.
+  // La portada recibe --hp (0 → 1 mientras se baja) y --hmx/--hmy con la posición del ratón.
+  let MO = [], moRaf = 0;
+  function motionCollect() {
+    MO = $$("[data-motion]").concat($$(PAR).filter(el => !el.classList.contains("hero__slides")))
+      .map(el => ({ el, box: el.matches(PAR) ? el.parentElement : el, cur: null }));
+    const hero = $(".hero");
+    if (hero) MO.push({ el: hero, box: hero, cur: null, hero: true });
+  }
+  function motionStep() {
+    moRaf = 0;
+    let moving = false;
+    const vh = innerHeight;
+    for (const m of MO) {
+      const r = m.box.getBoundingClientRect();
+      if (!m.hero && (r.bottom < -250 || r.top > vh + 250)) { m.cur = null; continue; }
+      const target = m.hero ? Math.min(1, Math.max(0, -r.top / r.height))
+        : Math.max(-1, Math.min(1, -((r.top + r.height / 2) - vh / 2) / (vh / 2 + r.height / 2)));
+      m.cur = m.cur == null ? target : m.cur + (target - m.cur) * 0.14;
+      if (Math.abs(target - m.cur) > 0.0005) moving = true; else m.cur = target;
+      m.el.style.setProperty(m.hero ? "--hp" : "--p", m.cur.toFixed(4));
+    }
+    if (moving) moRaf = requestAnimationFrame(motionStep);
+  }
+  function motionKick() { if (!moRaf) moRaf = requestAnimationFrame(motionStep); }
+  // ratón sobre la portada: las fotos se desplazan levemente en sentido contrario (profundidad)
+  document.addEventListener("pointermove", e => {
+    if (noMotion || !fine) return;
+    const h = e.target.closest && e.target.closest(".hero");
+    if (!h) return;
+    const r = h.getBoundingClientRect();
+    h.style.setProperty("--hmx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+    h.style.setProperty("--hmy", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+  }, { passive: true });
+
+  // ------------------------------------------------------------ transición entre páginas (cortina)
+  function pageTransition(fn) {
+    const o = $(".ptrans");
+    if (noMotion || !o || !S.d) return fn();
+    o.classList.remove("is-out"); void o.offsetWidth; o.classList.add("is-in");
+    setTimeout(() => {
+      fn();
+      o.classList.remove("is-in"); o.classList.add("is-out");
+      setTimeout(() => o.classList.remove("is-out"), 900);
+    }, 520);
   }
   window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(fxScroll); } }, { passive: true });
   window.addEventListener("resize", () => requestAnimationFrame(fxScroll));
@@ -981,7 +1028,7 @@
     $(".burger").setAttribute("aria-expanded", String(open));
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
-  window.addEventListener("hashchange", () => render(true));
+  window.addEventListener("hashchange", () => pageTransition(() => render(true)));
 
   // Lo usa la animación de bienvenida al elegir idioma
   window.WE_APP = {
