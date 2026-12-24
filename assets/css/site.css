@@ -1364,3 +1364,17 @@ html, body { overflow-x: clip; }
 /* la hoja inferior va hacia el lado exterior (izquierda) para no invadir el texto */
 .dc-br { left: -20%; right: auto; bottom: -10%; width: 40%; transform: scale(1, -1); transform-origin: 10% 40%; }
 @media (max-width: 720px) { .dc-br { left: -8%; right: auto; bottom: -8%; width: 36%; } }
+
+/* =====================================================================
+   AJUSTES RESPONSIVE (revisión de 320 px a 2560 px)
+   ===================================================================== */
+/* contacto: en pantallas muy angostas el contenido no puede ensanchar la columna */
+.contact__grid > * { min-width: 0; }
+/* enlaces largos (Facebook, correo) bajan de línea en lugar de cortarse */
+.ch__t small { white-space: normal; overflow-wrap: anywhere; }
+/* indicadores de la portada: misma barra fina, pero con zona táctil de 24 px */
+.hero__dots button, .hero__dots button[aria-current] { height: 24px; background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.35)) center / 100% 4px no-repeat; }
+.hero__dots button[aria-current]::after { inset: 10px 0; }
+/* «Todas las giras»: zona táctil cómoda */
+.thero__back { padding: 10px 0; margin-bottom: 18px; }
+.ch__t small { overflow-wrap: break-word; font-size: clamp(.74rem, 3.5vw, .85rem); }

@@ -799,7 +799,7 @@
           <h2 class="h-md">${esc(b("contact.channels_title"))}</h2>
           <ul class="channels">
             ${ch.map(([k, href, label]) => `<li><a class="ch ch--${k}" href="${esc(href)}"${k === "mail" ? "" : ' target="_blank" rel="noopener"'}>
-              <span class="ch__ico">${ICONS[k]}</span><span class="ch__t"><b>${esc(u().channels[k])}</b><small>${esc(label)}</small></span>${ARROW}</a></li>`).join("")}
+              <span class="ch__ico">${ICONS[k]}</span><span class="ch__t"><b>${esc(u().channels[k])}</b><small>${esc(label).replace(/(\w@|\/|_(?=\w))/g, "$1<wbr>")}</small></span>${ARROW}</a></li>`).join("")}
           </ul>
           <div class="contact__q">
             <h3>${esc(b("contact.question_title"))}</h3>
