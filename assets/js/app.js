@@ -194,11 +194,69 @@
   // zin = se acerca · zout = se aleja · par = parallax vertical · pan = barrido lateral · spin = giro con zoom
   const MOTIONS = ["zout", "par", "zin", "pan", "spin"];
   let motionN = 0;
+
+  // ------------------------------------------------------------ composición de viaje alrededor de las fotos
+  // tropic = hojas de palmera y banano + flor de sacuanjoche (la del logotipo)
+  // voyage = ruta punteada con un avión que la recorre + rosa de los vientos
+  // stamp  = sello de correo con matasellos + estampilla del volcán
+  // tag    = etiqueta de equipaje colgando
+  let decoN = 0;
+  function frond(len, flip) {
+    // hoja de palmera: tallo curvo con foliolos a ambos lados
+    let leaf = "";
+    for (let i = 2; i < 17; i++) {
+      const t = i / 17, x = len * t, y = -Math.sin(t * Math.PI * .9) * len * .18;
+      const L = len * (.36 - t * .22) + 8, a = -30 - t * 25;
+      for (const sd of [1, -1]) {
+        leaf += `<path d="M0 0 q ${L / 2} ${-L * .16} ${L} ${-L * .05} q ${-L / 2} ${L * .12} ${-L} ${L * .05}z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(sd * a + (sd < 0 ? 180 : 0)).toFixed(1)})" />`;
+      }
+    }
+    return `<g class="dc-frond"${flip ? ' transform="scale(1 -1)"' : ""}><path class="dc-stem" d="M0 0 Q ${len * .5} ${-len * .3} ${len} ${-len * .05}" />${leaf}</g>`;
+  }
+  const BANANA = `<g class="dc-banana"><path d="M0 0 C 40 -46 140 -60 230 -14 C 150 22 50 30 0 0 Z" /><path class="dc-rib" d="M0 0 C 70 -16 150 -22 230 -14" />${Array.from({ length: 9 }, (_, i) => { const x = 22 + i * 22; return `<path class="dc-vein" d="M${x} ${-3 - i * .9} q 8 -16 18 -${26 - Math.abs(4 - i) * 2}" /><path class="dc-vein" d="M${x} ${-3 - i * .9} q 8 12 16 ${18 - Math.abs(4 - i) * 1.5}" />`; }).join("")}</g>`;
+  const FLOWER = `<g class="dc-flower">${[0, 72, 144, 216, 288].map(a => `<path transform="rotate(${a})" d="M0 0 C 6 -10 22 -30 10 -44 C 0 -52 -14 -44 -12 -30 C -10 -18 -4 -8 0 0 Z" />`).join("")}<circle r="7" /></g>`;
+  const PLANE = `<path class="dc-plane" d="M15 0 C15 -1.6 13 -2.2 10.5 -2.2 L3.5 -2.2 L-3 -12 L-6.5 -12 L-2.6 -2.2 L-9 -2.2 L-12 -6.5 L-14.5 -6.5 L-12.8 0 L-14.5 6.5 L-12 6.5 L-9 2.2 L-2.6 2.2 L-6.5 12 L-3 12 L3.5 2.2 L10.5 2.2 C13 2.2 15 1.6 15 0 Z" />`;
+  const COMPASS = `<g class="dc-compass"><circle r="34" class="dc-cring" /><circle r="27" class="dc-cring2" />${[0, 90, 180, 270].map(a => `<path transform="rotate(${a})" d="M0 -30 L6 0 L0 6 L-6 0Z" class="${a ? "" : "dc-north"}" />`).join("")}${[45, 135, 225, 315].map(a => `<path transform="rotate(${a})" d="M0 -20 L3.5 0 L0 3 L-3.5 0Z" class="dc-minor" />`).join("")}<text y="-38" text-anchor="middle">N</text></g>`;
+  function deco(kinds, place) {
+    if (!kinds || !kinds.length) return "";
+    const id = "dc" + (++decoN);
+    const P = esc((place || "Nicaragua").toUpperCase().slice(0, 24));
+    let back = "", front = "";
+    if (kinds.includes("tropic")) {
+      back += `<svg class="dc dc-tl" viewBox="-20 -150 300 220">${frond(250)}<g transform="translate(30 -10) rotate(-25)">${BANANA}</g></svg>`;
+      back += `<svg class="dc dc-br" viewBox="-20 -150 300 220">${frond(230, false)}<g transform="translate(20 0) rotate(-12)">${BANANA}</g></svg>`;
+      front += `<svg class="dc dc-flw" viewBox="-60 -60 120 120">${FLOWER}</svg>`;
+    }
+    if (kinds.includes("voyage")) {
+      front += `<svg class="dc dc-route" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="${id}r" class="dc-dash" d="M8 92 C -8 40 18 4 52 3 C 88 2 104 40 96 70" vector-effect="non-scaling-stroke" /></svg>
+        <svg class="dc dc-fly" viewBox="0 0 100 100" preserveAspectRatio="none"><g><animateMotion dur="9s" repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#${id}r" /></animateMotion><g transform="scale(.32 .4)">${PLANE}</g></g></svg>
+        <svg class="dc dc-pin" viewBox="-14 -36 28 40"><path d="M0 0 C -4 -10 -12 -16 -12 -24 A12 12 0 1 1 12 -24 C 12 -16 4 -10 0 0Z" /><circle cy="-24" r="5" /></svg>
+        <svg class="dc dc-cmp" viewBox="-46 -52 92 92">${COMPASS}</svg>`;
+    }
+    if (kinds.includes("stamp")) {
+      front += `<svg class="dc dc-post" viewBox="-70 -70 260 140"><defs><path id="${id}c" d="M-46 0 A46 46 0 1 1 46 0 A46 46 0 1 1 -46 0" /></defs>
+        <circle r="56" class="dc-pr" /><circle r="38" class="dc-pr2" />
+        <text class="dc-pt"><textPath href="#${id}c" startOffset="0">· WE TOURS &amp; TRAVELS · ${P} ·</textPath></text>
+        <text class="dc-pc" y="-4" text-anchor="middle">NICARAGUA</text><text class="dc-pc2" y="12" text-anchor="middle">★ 2026 ★</text>
+        ${[-18, -6, 6, 18].map(y => `<path class="dc-wave" d="M66 ${y} q 12 -9 24 0 t 24 0 t 24 0 t 24 0" />`).join("")}</svg>
+        <span class="dc-stampw"><svg class="dc-stamp" viewBox="-6 -6 92 112"><defs><mask id="${id}m"><rect x="-6" y="-6" width="92" height="112" fill="#fff"/><g fill="#000" transform="translate(-6 -6)">${(() => { let h = ""; for (let x = 0; x <= 92; x += 8) h += `<circle cx="${x}" cy="0" r="2.6"/><circle cx="${x}" cy="112" r="2.6"/>`; for (let y = 8; y < 112; y += 8) h += `<circle cx="0" cy="${y}" r="2.6"/><circle cx="92" cy="${y}" r="2.6"/>`; return h; })()}</g></mask></defs><rect x="-6" y="-6" width="92" height="112" fill="#fff" mask="url(#${id}m)"/><rect width="80" height="100" class="dc-sbg" />
+        <circle cx="58" cy="26" r="10" class="dc-sun" /><path d="M0 72 L22 50 L30 56 L44 28 L52 36 L60 30 L80 54 L80 100 L0 100Z" class="dc-volc" />
+        <path d="M0 78 Q 20 72 40 78 T 80 78 L80 100 L0 100Z" class="dc-lake" /><text x="6" y="16" class="dc-sv">C$ 15</text><text x="40" y="94" text-anchor="middle" class="dc-sn">NICARAGUA</text></svg></span>`;
+    }
+    if (kinds.includes("tag")) {
+      front += `<span class="dc-tagw"><svg class="dc-tag" viewBox="0 -60 120 210"><path class="dc-string" d="M60 -60 C 50 -30 70 -20 60 6" />
+        <path class="dc-tagbody" d="M22 4 H98 L112 22 V138 a8 8 0 0 1 -8 8 H16 a8 8 0 0 1 -8 -8 V22 Z" /><circle cx="60" cy="20" r="6" class="dc-hole" />
+        <rect x="18" y="40" width="84" height="22" class="dc-tband" /><text x="60" y="56" text-anchor="middle" class="dc-tt">NICARAGUA</text>
+        <text x="60" y="84" text-anchor="middle" class="dc-ts">WE TOURS</text><text x="60" y="100" text-anchor="middle" class="dc-ts2">&amp; TRAVELS</text>
+        <g transform="translate(60 122) scale(.9)">${PLANE}</g></svg></span>`;
+    }
+    return `<span class="art__deco art__deco--back" aria-hidden="true">${back}</span>` + (front ? `<span class="art__deco art__deco--front" aria-hidden="true">${front}</span>` : "");
+  }
   function art(name, alt, o) {
     o = o || {};
     if (!name) return "";
     const tag = o.href ? "a" : "figure";
-    const cls = ["art", "art--" + (o.style || "mat"), o.cls || "", o.tilt ? "tilt" : ""].filter(Boolean).join(" ");
+    const cls = ["art", "art--" + (o.style || "mat"), o.cls || "", o.tilt ? "tilt" : "", o.deco ? "art--deco" : ""].filter(Boolean).join(" ");
     const attrs = [
       `class="${cls}"`,
       o.href ? `href="${o.href}"` : "",
@@ -211,7 +269,7 @@
     const capTag = tag === "figure" && o.style !== "polaroid" ? "figcaption" : "span";
     const cap = o.cap ? `<${capTag} class="art__cap">${esc(o.cap)}</${capTag}>` : (o.style === "polaroid" ? `<span class="art__cap" aria-hidden="true"></span>` : "");
     return `<${tag} ${attrs}>
-      <span class="art__glow" aria-hidden="true"></span>
+      <span class="art__glow" aria-hidden="true"></span>${deco(o.deco, o.place)}
       <span class="art__frame"><span class="art__win">${pic(name, alt, { sizes: o.sizes, eager: o.eager })}</span>${o.style === "polaroid" ? cap : ""}</span>
       ${o.style === "polaroid" ? "" : cap}${o.extra || ""}
     </${tag}>`;
@@ -398,8 +456,8 @@
 
     <section class="guide wrap">
       <div class="guide__pics reveal">
-        ${art("walter-lancha", "Walter Espinoza", { style: "mat", cls: "guide__main", fx: "focus", tilt: true, rot: -1.5, motion: "zout", depth: 30, sizes: "(min-width: 900px) 40vw, 90vw" })}
-        ${art("walter-retrato", "Walter Espinoza", { style: "polaroid", cls: "guide__inset", cap: "Walter Espinoza", fx: "rise", motion: "zin", depth: 110, sizes: "220px" })}
+        ${art("walter-lancha", "Walter Espinoza", { style: "mat", cls: "guide__main", fx: "focus", tilt: true, rot: -1.5, motion: "zout", depth: 30, deco: ["tropic", "voyage"], place: "Río San Juan", sizes: "(min-width: 900px) 40vw, 90vw" })}
+        ${art("walter-retrato", "Walter Espinoza", { style: "polaroid", cls: "guide__inset", cap: "Walter Espinoza", fx: "rise", motion: "zin", depth: 110, deco: ["tag"], sizes: "220px" })}
         <div class="guide__stat"><b data-count="15">15</b><span>${esc(u().years)}</span></div>
       </div>
       <div class="guide__text reveal" style="--d:120ms">
@@ -486,7 +544,7 @@
           <h1 class="h-hero">${esc(b("about.title"))}</h1>
           <div class="prose prose--lead">${fmt(b("about.intro"))}</div>
         </div>
-        ${art("walter-microfono", "Walter Espinoza", { style: "arch", cls: "phead__pic", fx: "iris", eager: true, motion: "zout", depth: 40, cap: `Walter Espinoza · ${b("contact.signature_role")}`, sizes: "(min-width: 900px) 38vw, 90vw" })}
+        ${art("walter-microfono", "Walter Espinoza", { style: "arch", cls: "phead__pic", fx: "iris", eager: true, motion: "zout", depth: 40, deco: ["tropic", "stamp"], place: "Granada", cap: `Walter Espinoza · ${b("contact.signature_role")}`, sizes: "(min-width: 900px) 38vw, 90vw" })}
       </div>
     </section>
 
@@ -496,7 +554,7 @@
     </section>
 
     <section class="chapter chapter--pic wrap">
-      ${art("walter-lancha", "Walter Espinoza", { style: "tape", cls: "chapter__photo", fx: "wipe", tilt: true, motion: "par", depth: 70, sizes: "(min-width: 900px) 40vw, 90vw" })}
+      ${art("walter-lancha", "Walter Espinoza", { style: "tape", cls: "chapter__photo", fx: "wipe", tilt: true, motion: "par", depth: 70, deco: ["stamp", "voyage"], place: "Río San Juan", sizes: "(min-width: 900px) 40vw, 90vw" })}
       <div class="chapter__body reveal" style="--d:100ms"><h2 class="h-lg">${esc(s2.t)}</h2><div class="prose">${fmt(s2.x)}</div></div>
     </section>
 
@@ -557,7 +615,7 @@
       ${S.d.tours.map((t, i) => {
         const map = window.WE_MAP.render(t, P(), { lang: S.lang, label: u().route + ": " + f(t, "title") });
         return `<article class="crow reveal${i % 2 ? " crow--flip" : ""}">
-          ${art(t.cover_image, "", { style: "offset", cls: "crow__pic", href: tourUrl(t), attrs: 'tabindex="-1" aria-hidden="true"', fx: i % 2 ? "wipe" : "curtain", tilt: true, motion: ["par", "zin", "pan", "zout", "spin"][i % 5], depth: 45, sizes: "(min-width: 1000px) 46vw, 92vw",
+          ${art(t.cover_image, "", { style: "offset", cls: "crow__pic", href: tourUrl(t), attrs: 'tabindex="-1" aria-hidden="true"', fx: i % 2 ? "wipe" : "curtain", tilt: true, motion: ["par", "zin", "pan", "zout", "spin"][i % 5], depth: 45, deco: [["voyage"], ["tropic"], ["stamp"]][i % 3], place: f(t, "title"), sizes: "(min-width: 1000px) 46vw, 92vw",
             extra: nDays(t) ? `<span class="crow__days"><b>${nDays(t)}</b>${esc(u().days)}</span>` : "" })}
           <div class="crow__body">
             <p class="crow__idx">${String(i + 1).padStart(2, "0")} / ${String(S.d.tours.length).padStart(2, "0")} · ${esc(f(t, "duration"))}</p>
@@ -619,7 +677,7 @@
 
       <section class="wrap tintro${t.card_image && t.card_image !== t.cover_image ? " tintro--pic" : ""}">
         <div class="prose prose--lead reveal">${fmt(f(t, "intro"))}</div>
-        ${t.card_image && t.card_image !== t.cover_image ? art(t.card_image, "", { style: "polaroid", cls: "tintro__art", cap: f(t, "duration"), fx: "focus", tilt: true, motion: "zin", depth: 90, sizes: "(min-width: 900px) 30vw, 80vw" }) : ""}
+        ${t.card_image && t.card_image !== t.cover_image ? art(t.card_image, "", { style: "polaroid", cls: "tintro__art", cap: f(t, "duration"), fx: "focus", tilt: true, motion: "zin", depth: 90, deco: ["tag", "tropic"], sizes: "(min-width: 900px) 30vw, 80vw" }) : ""}
       </section>
 
       <section class="wrap tplan">
@@ -976,8 +1034,7 @@
   // La portada recibe --hp (0 → 1 mientras se baja) y --hmx/--hmy con la posición del ratón.
   let MO = [], moRaf = 0;
   function motionCollect() {
-    MO = $$("[data-motion]").concat($$(PAR).filter(el => !el.classList.contains("hero__slides")))
-      .map(el => ({ el, box: el.matches(PAR) ? el.parentElement : el, cur: null }));
+    MO = []; // las fotos se animan solas (CSS); el scroll solo atenúa el texto de la portada
     const hero = $(".hero");
     if (hero) MO.push({ el: hero, box: hero, cur: null, hero: true });
   }
