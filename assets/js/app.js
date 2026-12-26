@@ -252,6 +252,10 @@
     }
     return `<span class="art__deco art__deco--back" aria-hidden="true">${back}</span>` + (front ? `<span class="art__deco art__deco--front" aria-hidden="true">${front}</span>` : "");
   }
+  // Nombre del lugar que se muestra sobre la foto (pedido del cliente: «Cerro Negro»)
+  const IMG_PLACE = { "cerro-negro-trekking": "Cerro Negro", "cerro-negro-boarding": "Cerro Negro" };
+  const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+  const placeChip = img => IMG_PLACE[img] ? `<span class="pchip">${PIN_SVG}${esc(IMG_PLACE[img])}</span>` : "";
   function art(name, alt, o) {
     o = o || {};
     if (!name) return "";
@@ -270,7 +274,7 @@
     const cap = o.cap ? `<${capTag} class="art__cap">${esc(o.cap)}</${capTag}>` : (o.style === "polaroid" ? `<span class="art__cap" aria-hidden="true"></span>` : "");
     return `<${tag} ${attrs}>
       <span class="art__glow" aria-hidden="true"></span>${deco(o.deco, o.place)}
-      <span class="art__frame"><span class="art__win">${pic(name, alt, { sizes: o.sizes, eager: o.eager })}</span>${o.style === "polaroid" ? cap : ""}</span>
+      <span class="art__frame"><span class="art__win">${pic(name, alt, { sizes: o.sizes, eager: o.eager })}${placeChip(name)}</span>${o.style === "polaroid" ? cap : ""}</span>
       ${o.style === "polaroid" ? "" : cap}${o.extra || ""}
     </${tag}>`;
   }
@@ -356,7 +360,7 @@
   function tourCard(t, i) {
     const map = window.WE_MAP.render(t, P(), { mini: true, label: u().routeShort });
     return `<a class="tcard reveal" href="${tourUrl(t)}" style="--d:${(i % 3) * 90}ms">
-      <div class="tcard__pic" data-motion="card">${pic(t.card_image || t.cover_image, "", { sizes: "(min-width: 1000px) 46vw, 92vw" })}</div>
+      <div class="tcard__pic" data-motion="card">${pic(t.card_image || t.cover_image, "", { sizes: "(min-width: 1000px) 46vw, 92vw" })}${placeChip(t.card_image || t.cover_image)}</div>
       <div class="tcard__shade" aria-hidden="true"></div>
       ${nDays(t) ? `<span class="tcard__days"><b data-count="${nDays(t)}">${nDays(t)}</b><small>${esc(u().days)}</small></span>` : ""}
       <div class="tcard__map" aria-hidden="true">${map}</div>
@@ -660,7 +664,7 @@
     return `
     <article class="tour">
       <header class="thero">
-        <div class="thero__bg">${pic(t.cover_image, title, { eager: true, sizes: "100vw" })}</div>
+        <div class="thero__bg">${pic(t.cover_image, title, { eager: true, sizes: "100vw" })}</div>${placeChip(t.cover_image).replace('class="pchip"', 'class="pchip pchip--hero"')}
         <div class="thero__shade"></div>
         <div class="wrap thero__in">
           <a class="thero__back" href="#/ven-a-nicaragua">← ${esc(u().back)}</a>
@@ -866,7 +870,9 @@
     const slides = $$(".hero__slide");
     if (slides.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let i = 0;
-    heroTimer = setInterval(() => { i = (i + 1) % slides.length; heroGo(i); }, 6500);
+    const sec = Math.min(30, Math.max(3, parseFloat(String(set("hero_interval")).replace(",", ".")) || 6.5));
+    const h = $(".hero"); if (h) h.style.setProperty("--hero-int", sec + "s");
+    heroTimer = setInterval(() => { i = (i + 1) % slides.length; heroGo(i); }, sec * 1000);
     $$(".hero__dots button").forEach(btn => btn.addEventListener("click", () => {
       stopHero(); i = +btn.dataset.go; heroGo(i);
       const h = $(".hero"); if (h) h.classList.add("is-paused");

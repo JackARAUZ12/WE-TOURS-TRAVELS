@@ -506,14 +506,23 @@ async function editBlocks() {
 
 // ------------------------------------------------------------------ ajustes
 async function editSettings() {
-  const rows = (await must(sb.from("settings").select("*").order("key"))).filter(r => !r.key.startsWith("theme"));
+  const rows = (await must(sb.from("settings").select("*").order("key"))).filter(r => !r.key.startsWith("theme") && r.key !== "hero_interval");
+  const hi = (await must(sb.from("settings").select("value").eq("key", "hero_interval")))[0];
+  const heroSec = hi && hi.value ? hi.value : "6.5";
   $("#main").innerHTML = `<div class="head"><div><h1>Contacto y ajustes</h1><p>Canales de contacto que aparecen en todo el sitio y el video de la sección Ven a Nicaragua.</p></div></div>
-    <form id="sf" class="card">${rows.map(r => field(r.key, r.label || r.key, r.value)).join("")}
+    <form id="sf" class="card">
+    <fieldset class="hint-box"><legend>Carrusel de fotos de la portada</legend>
+      <label class="fld"><span>Segundos que se muestra cada foto</span>
+        <span class="range"><input type="range" name="__hero" min="3" max="20" step="0.5" value="${esc(heroSec)}" oninput="this.nextElementSibling.value=this.value+' s'"><output>${esc(heroSec)} s</output></span>
+        <small>Entre 3 y 20 segundos. Recomendado: 6 a 8. El cambio se ve al recargar la página.</small></label>
+    </fieldset>
+    ${rows.map(r => field(r.key, r.label || r.key, r.value)).join("")}
     <div class="savebar"><button class="btn btn--ok">Guardar</button></div></form>`;
   $("#sf").addEventListener("submit", async e => {
     e.preventDefault();
     const b = readForm($("#sf"));
     for (const r of rows) if (b[r.key] !== r.value) await must(sb.from("settings").update({ value: b[r.key] }).eq("key", r.key));
+    if (b.__hero && b.__hero !== heroSec) await saveSetting("hero_interval", String(b.__hero), "Carrusel de portada: segundos por foto");
     toast("Ajustes guardados");
   });
 }
