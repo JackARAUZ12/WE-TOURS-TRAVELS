@@ -730,6 +730,8 @@
         </div>
       </section>
 
+      <div class="wrap cform-wrap">${contactForm(t.slug, true)}</div>
+
       <section class="tmore wrap">
         <h2 class="h-lg reveal">${esc(u().otherTours)}</h2>
         <div class="tgrid tgrid--4">${others.map(tourCard).join("")}</div>
@@ -812,7 +814,102 @@
         </div>
       </div>
       <p class="contact__close wrap reveal">${esc(b("contact.closing"))}</p>
+    </section>
+    <div class="wrap cform-wrap">${contactForm("")}</div>`;
+  }
+
+
+  // ------------------------------------------------------------ formulario de contacto
+  // Envía a la función «contacto» de Supabase, que guarda una copia y avisa por correo.
+  const FORM_UI = {
+    es: {
+      kicker: "Formulario de contacto", title: "Escríbame directamente desde aquí",
+      lead: "Cuénteme qué le interesa y le responderé personalmente por correo o WhatsApp.",
+      name: "Nombre completo", email: "Correo electrónico", phone: "WhatsApp o teléfono", phoneHint: "Opcional, con código de país",
+      country: "País de residencia", tour: "Gira de interés", tourAny: "Otra / aún no lo sé", message: "Su mensaje",
+      msgPh: "Fechas aproximadas, número de personas, preguntas…",
+      consent: "Acepto que WE Tours & Travels use estos datos solo para responder mi consulta.",
+      send: "Enviar mensaje", sending: "Enviando…",
+      okT: "¡Gracias! Su mensaje fue enviado.", okP: "Walter Espinoza le responderá personalmente lo antes posible.", again: "Enviar otro mensaje",
+      err: "No se pudo enviar el mensaje. Inténtelo de nuevo o escríbame por WhatsApp.", errSlow: "Espere un momento antes de enviar otro mensaje.",
+      req: "Complete los campos obligatorios.", wa: "Escribir por WhatsApp"
+    },
+    de: {
+      kicker: "Kontaktformular", title: "Schreiben Sie mir direkt hier",
+      lead: "Erzählen Sie mir, wofür Sie sich interessieren. Ich antworte Ihnen persönlich per E-Mail oder WhatsApp.",
+      name: "Vollständiger Name", email: "E-Mail-Adresse", phone: "WhatsApp oder Telefon", phoneHint: "Optional, mit Ländervorwahl",
+      country: "Wohnsitzland", tour: "Gewünschte Rundreise", tourAny: "Andere / weiß ich noch nicht", message: "Ihre Nachricht",
+      msgPh: "Ungefähre Reisedaten, Anzahl der Personen, Fragen …",
+      consent: "Ich bin einverstanden, dass WE Tours & Travels diese Angaben nur zur Beantwortung meiner Anfrage verwendet.",
+      send: "Nachricht senden", sending: "Wird gesendet …",
+      okT: "Vielen Dank! Ihre Nachricht wurde gesendet.", okP: "Walter Espinoza wird Ihnen so bald wie möglich persönlich antworten.", again: "Weitere Nachricht senden",
+      err: "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es erneut oder schreiben Sie mir per WhatsApp.", errSlow: "Bitte warten Sie einen Moment, bevor Sie eine weitere Nachricht senden.",
+      req: "Bitte füllen Sie die Pflichtfelder aus.", wa: "Per WhatsApp schreiben"
+    }
+  };
+  function contactForm(slug, compact) {
+    const L = FORM_UI[S.lang] || FORM_UI.es;
+    const opts = S.d.tours.map(t => `<option value="${esc(t.slug)}"${t.slug === slug ? " selected" : ""}>${esc(f(t, "title"))}</option>`).join("");
+    const id = "cf" + Math.random().toString(36).slice(2, 7);
+    return `<section class="cform${compact ? " cform--tour" : ""} reveal">
+      <div class="cform__head">
+        <p class="kicker">${esc(L.kicker)}</p>
+        <h2 class="h-lg">${esc(L.title)}</h2>
+        <p>${esc(L.lead)}</p>
+      </div>
+      <form class="cform__f" novalidate data-t0="">
+        <label class="cf"><span>${esc(L.name)} *</span><input name="name" autocomplete="name" required maxlength="120"></label>
+        <label class="cf"><span>${esc(L.email)} *</span><input name="email" type="email" autocomplete="email" required maxlength="160"></label>
+        <label class="cf"><span>${esc(L.phone)}</span><input name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="${esc(L.phoneHint)}"></label>
+        <label class="cf"><span>${esc(L.country)}</span><input name="country" autocomplete="country-name" maxlength="80"></label>
+        <label class="cf cf--wide"><span>${esc(L.tour)}</span><select name="tour"><option value="">${esc(L.tourAny)}</option>${opts}</select></label>
+        <label class="cf cf--wide"><span>${esc(L.message)} *</span><textarea name="message" rows="5" required maxlength="4000" placeholder="${esc(L.msgPh)}"></textarea></label>
+        <label class="cf-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <label class="cf-check cf--wide"><input type="checkbox" name="consent" required><span>${esc(L.consent)} *</span></label>
+        <p class="cf-msg cf--wide" role="status" aria-live="polite"></p>
+        <div class="cf--wide cf-actions"><button class="btn btn--sky" type="submit">${esc(L.send)} ${ARROW}</button></div>
+      </form>
+      <div class="cform__ok" hidden>
+        <span class="cform__okico">${ICONS.mail || ""}</span>
+        <h3>${esc(L.okT)}</h3><p>${esc(L.okP)}</p>
+        <button class="btn btn--line" type="button" data-again>${esc(L.again)}</button>
+      </div>
     </section>`;
+  }
+  function bindForms() {
+    const L = FORM_UI[S.lang] || FORM_UI.es;
+    $$(".cform__f").forEach(form => {
+      form.dataset.t0 = String(Date.now());
+      const box = form.closest(".cform"), msg = $(".cf-msg", form), btn = $("button[type=submit]", form);
+      const say = (t, bad) => { msg.textContent = t; msg.classList.toggle("is-bad", !!bad); };
+      form.addEventListener("submit", async e => {
+        e.preventDefault();
+        const d = Object.fromEntries(new FormData(form).entries());
+        const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email || "");
+        $$("[required]", form).forEach(el => el.classList.toggle("is-bad", el.type === "checkbox" ? !el.checked : !el.value.trim() || (el.name === "email" && !okEmail)));
+        if (!d.name.trim() || !okEmail || !d.message.trim() || !d.consent) return say(L.req, true);
+        btn.disabled = true; const label = btn.innerHTML; btn.textContent = L.sending; say("");
+        try {
+          const C = window.WE_CONFIG;
+          const r = await fetch(`${C.supabaseUrl}/functions/v1/contacto`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: C.supabaseKey },
+            body: JSON.stringify({ name: d.name, email: d.email, phone: d.phone, country: d.country, tour: d.tour, message: d.message,
+              website: d.website, lang: S.lang, elapsed: Date.now() - +form.dataset.t0, page: location.hash })
+          });
+          if (r.status === 429) throw new Error("slow");
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || !j.ok) throw new Error("fail");
+          form.reset(); form.hidden = true; $(".cform__ok", box).hidden = false;
+          box.scrollIntoView({ behavior: "smooth", block: "center" });
+        } catch (err) {
+          say(err.message === "slow" ? L.errSlow : L.err, true);
+          if (err.message !== "slow" && !$(".cf-wa", form)) msg.insertAdjacentHTML("afterend", `<a class="cf-wa cf--wide" href="${waLink(u().waMsg)}" target="_blank" rel="noopener">${ICONS.wa} ${esc(L.wa)}</a>`);
+        } finally { btn.disabled = false; btn.innerHTML = label; }
+      });
+      const again = $("[data-again]", box);
+      if (again) again.addEventListener("click", () => { form.hidden = false; $(".cform__ok", box).hidden = true; form.dataset.t0 = String(Date.now()); });
+    });
   }
 
   function viewNotFound() {
@@ -911,6 +1008,7 @@
     tiltOn();
     motionCollect(); motionKick();
     if (window.WE_THEMES) WE_THEMES.refresh(S.lang);
+    bindForms();
 
     // contadores
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

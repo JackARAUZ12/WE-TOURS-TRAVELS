@@ -1394,3 +1394,41 @@ html, body { overflow-x: clip; }
 .hero__dots button[aria-current]::after { animation-duration: var(--hero-int, 6.5s); }
 .hero__slide.is-on img { animation-duration: calc(var(--hero-int, 6.5s) + 2.5s) !important; }
 .tcard__pic .pchip { left: auto; bottom: auto; right: 14px; top: 44%; }
+
+/* =====================================================================
+   FORMULARIO DE CONTACTO
+   ===================================================================== */
+.cform-wrap { padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(56px, 7vw, 96px); }
+.cform { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(28px, 5vw, 70px); align-items: start;
+  background: #fff; border-radius: 18px; padding: clamp(24px, 4vw, 54px); box-shadow: 0 40px 90px -50px rgba(6, 40, 100, .55); position: relative; overflow: hidden; }
+.cform::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--sky-grad); }
+.cform__head p:last-child { color: var(--muted); margin-top: 12px; max-width: 40ch; }
+.cform__f { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; }
+.cf { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: .85rem; color: var(--navy); }
+.cf--wide { grid-column: 1 / -1; }
+.cf input, .cf select, .cf textarea { font: inherit; font-weight: 400; font-size: 1rem; color: var(--ink); width: 100%; min-height: 48px;
+  padding: 12px 14px; border: 1.5px solid #d3deee; border-radius: 10px; background: #f8fbff; transition: border-color .2s, box-shadow .2s, background .2s; }
+.cf textarea { resize: vertical; min-height: 130px; }
+.cf input:focus, .cf select:focus, .cf textarea:focus { outline: none; border-color: var(--sky); background: #fff; box-shadow: 0 0 0 4px rgba(10, 111, 224, .15); }
+.cf .is-bad, .cf-check input.is-bad + span { border-color: var(--red); }
+.cf-check input.is-bad + span { color: var(--red); }
+.cf-check { display: flex; gap: 10px; align-items: flex-start; font-size: .88rem; color: var(--muted); cursor: pointer; }
+.cf-check input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--sky); flex: none; }
+.cf-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.cf-msg { min-height: 1.2em; font-weight: 700; color: var(--sky-ink); }
+.cf-msg.is-bad { color: var(--red); }
+.cf-msg:empty { display: none; }
+.cf-wa { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #128c4a; }
+.cf-wa svg { width: 20px; height: 20px; }
+.cf-actions .btn { min-height: 52px; padding-inline: 28px; }
+.cf-actions .btn[disabled] { opacity: .7; cursor: progress; }
+.cform__ok { text-align: center; padding: 30px 10px; display: grid; justify-items: center; gap: 12px; }
+.cform__ok[hidden], .cform__f[hidden] { display: none; }
+.cform__okico { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--sky-grad); color: #fff; animation: okPop .6s cubic-bezier(.2, .7, .3, 1.5) both; }
+.cform__okico svg { width: 30px; height: 30px; }
+.cform__ok h3 { font-size: 1.4rem; color: var(--navy); }
+.cform__ok p { color: var(--muted); }
+@keyframes okPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.cform--tour { margin-top: 0; }
+@media (max-width: 900px) { .cform { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .cform__f { grid-template-columns: 1fr; } .cf-actions .btn { width: 100%; justify-content: center; } }
